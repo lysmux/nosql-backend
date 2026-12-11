@@ -1,0 +1,1127 @@
+{
+  "uid": "delivery-scylla-load",
+  "title": "Delivery / Backend metrics",
+  "description": "HTTP routes and backend client telemetry for ScyllaDB, MongoDB and Riak.",
+  "schemaVersion": 41,
+  "version": 0,
+  "editable": true,
+  "tags": [
+    "delivery",
+    "backend",
+    "scylladb",
+    "mongodb",
+    "riak"
+  ],
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "refresh": "30s",
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "route",
+        "label": "HTTP route",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "cfu3e7invxdz4f"
+        },
+        "definition": "label_values(http_server_requests_seconds_count{namespace=\"delivery\",job=\"backend\",uri=~\"/.*\",uri!~\"/actuator(/.*)?\"}, uri)",
+        "query": {
+          "query": "label_values(http_server_requests_seconds_count{namespace=\"delivery\",job=\"backend\",uri=~\"/.*\",uri!~\"/actuator(/.*)?\"}, uri)",
+          "refId": "RouteVariableQuery"
+        },
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 19,
+      "title": "HTTP API",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 6,
+      "title": "Request rate",
+      "description": "Completed HTTP requests per second by method and application route.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (method, uri) (rate(http_server_requests_seconds_count{namespace=\"delivery\",job=\"backend\",uri=~\"/.*\",uri=~\"$route\",uri!~\"/actuator(/.*)?\"}[$__rate_interval]))",
+          "legendFormat": "{{method}} {{uri}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Mean latency",
+      "description": "Mean server-side HTTP request duration by method and application route.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (method, uri) (rate(http_server_requests_seconds_sum{namespace=\"delivery\",job=\"backend\",uri=~\"/.*\",uri=~\"$route\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])) / (sum by (method, uri) (rate(http_server_requests_seconds_count{namespace=\"delivery\",job=\"backend\",uri=~\"/.*\",uri=~\"$route\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{method}} {{uri}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "p95 latency",
+      "description": "Estimated p95 from the Spring Boot HTTP duration histogram by method and application route.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{namespace=\"delivery\",job=\"backend\",uri=~\"/.*\",uri=~\"$route\",uri!~\"/actuator(/.*)?\"}[$__rate_interval]))) and (sum by (method, uri) (rate(http_server_requests_seconds_count{namespace=\"delivery\",job=\"backend\",uri=~\"/.*\",uri=~\"$route\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{method}} {{uri}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "ScyllaDB / DataStax Java Driver",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "title": "CQL request rate",
+      "description": "Completed CQL session requests per second.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum (rate(cassandra_session_cql_requests_seconds_count{namespace=\"delivery\",job=\"backend\"}[$__rate_interval]))",
+          "legendFormat": "CQL requests",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Mean CQL latency",
+      "description": "Mean CQL session request duration, including retries.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 10,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum (rate(cassandra_session_cql_requests_seconds_sum{namespace=\"delivery\",job=\"backend\"}[$__rate_interval])) / (sum (rate(cassandra_session_cql_requests_seconds_count{namespace=\"delivery\",job=\"backend\"}[$__rate_interval])) > 0)",
+          "legendFormat": "Mean",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "p95 CQL latency",
+      "description": "Estimated p95 from the DataStax request duration histogram.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(cassandra_session_cql_requests_seconds_bucket{namespace=\"delivery\",job=\"backend\"}[$__rate_interval]))) and (sum (rate(cassandra_session_cql_requests_seconds_count{namespace=\"delivery\",job=\"backend\"}[$__rate_interval])) > 0)",
+          "legendFormat": "p95",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "CQL client timeouts",
+      "description": "Increase in driver timeouts over the rate window.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 10,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum (increase(cassandra_session_cql_client_timeouts_total{namespace=\"delivery\",job=\"backend\"}[$__rate_interval]))",
+          "legendFormat": "Timeouts",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Connected nodes",
+      "description": "ScyllaDB nodes with an active driver connection, by backend pod.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "max by (pod) (cassandra_session_connected_nodes{namespace=\"delivery\",job=\"backend\"})",
+          "legendFormat": "{{pod}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "In-flight requests per node",
+      "description": "Requests currently in flight on driver connections to each node, including orphaned streams.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 18,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (node) (cassandra_nodes_pool_in_flight{namespace=\"delivery\",job=\"backend\"})",
+          "legendFormat": "{{node}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "Open connections per node",
+      "description": "Open driver connections to each node, including the control connection.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (node) (cassandra_nodes_pool_open_connections{namespace=\"delivery\",job=\"backend\"})",
+          "legendFormat": "{{node}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "Available streams per node",
+      "description": "Free multiplexed request slots on driver connections to each node.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 18,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (node) (cassandra_nodes_pool_available_streams{namespace=\"delivery\",job=\"backend\"})",
+          "legendFormat": "{{node}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "MongoDB / Java Driver",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 22,
+      "title": "Command rate",
+      "description": "Completed MongoDB driver commands per second by command name.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (command) (rate(mongodb_driver_commands_seconds_count{namespace=\"delivery\",job=\"backend\"}[$__rate_interval]))",
+          "legendFormat": "{{command}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "title": "Mean command latency",
+      "description": "Mean MongoDB driver command duration by command name.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 27,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (command) (rate(mongodb_driver_commands_seconds_sum{namespace=\"delivery\",job=\"backend\"}[$__rate_interval])) / (sum by (command) (rate(mongodb_driver_commands_seconds_count{namespace=\"delivery\",job=\"backend\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{command}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "title": "Pool connections",
+      "description": "Current pool size and number of checked-out connections per MongoDB server.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (server_address) (mongodb_driver_pool_size{namespace=\"delivery\",job=\"backend\"})",
+          "legendFormat": "Open · {{server_address}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (server_address) (mongodb_driver_pool_checkedout{namespace=\"delivery\",job=\"backend\"})",
+          "legendFormat": "In use · {{server_address}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "title": "Pool wait queue",
+      "description": "Current number of threads waiting for a connection per MongoDB server.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 27,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (server_address) (mongodb_driver_pool_waitqueuesize{namespace=\"delivery\",job=\"backend\"})",
+          "legendFormat": "{{server_address}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "title": "Riak / Backend client",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 27,
+      "title": "Operation rate",
+      "description": "Completed Riak client operations per second by operation and bucket.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (operation, bucket) (rate(riak_requests_seconds_count{namespace=\"delivery\",job=\"backend\"}[$__rate_interval]))",
+          "legendFormat": "{{operation}} / {{bucket}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "title": "Mean operation latency",
+      "description": "Mean duration of Riak operations by operation and bucket.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "sum by (operation, bucket) (rate(riak_requests_seconds_sum{namespace=\"delivery\",job=\"backend\"}[$__rate_interval])) / (sum by (operation, bucket) (rate(riak_requests_seconds_count{namespace=\"delivery\",job=\"backend\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{operation}} / {{bucket}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "title": "p95 operation latency",
+      "description": "Estimated p95 from the Riak operation duration histogram by operation and bucket.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfu3e7invxdz4f"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "cfu3e7invxdz4f"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, operation, bucket) (rate(riak_requests_seconds_bucket{namespace=\"delivery\",job=\"backend\"}[$__rate_interval]))) and (sum by (operation, bucket) (rate(riak_requests_seconds_count{namespace=\"delivery\",job=\"backend\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{operation}} / {{bucket}}",
+          "interval": "15s",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}

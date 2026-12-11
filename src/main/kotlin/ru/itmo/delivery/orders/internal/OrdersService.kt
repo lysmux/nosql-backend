@@ -27,6 +27,7 @@ import ru.itmo.delivery.orders.internal.adapters.outbound.dao.OrdersDAO
 import ru.itmo.delivery.restaurants.api.Restaurants
 import ru.itmo.delivery.shared.exceptions.ForbiddenException
 import ru.itmo.delivery.shared.exceptions.ValidationException
+import ru.itmo.delivery.shared.ids.Uuids
 import ru.itmo.delivery.shared.models.Paged
 import ru.itmo.delivery.users.api.Users
 import java.math.BigDecimal
@@ -54,7 +55,7 @@ class OrdersService(
 
         val timestamp = now()
         val order = Order(
-            orderId = UUID.randomUUID(),
+            orderId = Uuids.next(),
             userId = userId,
             restaurantId = restaurant.restaurantId,
             restaurantName = restaurant.name,
@@ -69,8 +70,8 @@ class OrdersService(
         val placed = StatusHistoryEntry(
             fromStatus = null,
             toStatus = OrderStatus.CREATED,
-            actorType = ActorType.SYSTEM,
-            actorId = null,
+            actorType = ActorType.USER,
+            actorId = userId,
             reason = ORDER_PLACED_REASON,
             createdAt = timestamp,
         )

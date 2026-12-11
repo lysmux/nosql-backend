@@ -1,5 +1,6 @@
 package ru.itmo.delivery.users.internal.adapters.outbound.dao.impl
 
+import org.springframework.data.domain.Sort
 import org.springframework.data.mongodb.core.FindAndModifyOptions
 import org.springframework.data.mongodb.core.MongoTemplate
 import org.springframework.data.mongodb.core.query.Criteria
@@ -7,9 +8,11 @@ import org.springframework.data.mongodb.core.query.Query
 import org.springframework.data.mongodb.core.query.Update
 import org.springframework.stereotype.Repository
 import ru.itmo.delivery.users.api.models.User
+import ru.itmo.delivery.users.api.models.UserPage.UserCursor
 import ru.itmo.delivery.users.internal.adapters.outbound.dao.UserCredentials
 import ru.itmo.delivery.users.internal.adapters.outbound.dao.UsersDAO
 import java.util.UUID
+import java.util.regex.Pattern
 
 @Repository
 class UsersMongoDao(
@@ -29,6 +32,28 @@ class UsersMongoDao(
     }
 
     override fun get(id: UUID): User? = template.findById(id, UserDocument::class.java)?.toDomain()
+
+    override fun findAfter(query: String, cursor: UserCursor?, limit: Int): List<User> {
+        val id = runCatching { UUID.fromString(query) }.getOrNull()
+        val nameSearch = query.isNotEmpty() && '@' !in query && id == null
+        val filters = mutableListOf<Criteria>()
+        when {
+            id != null -> filters.add(Criteria.where("_id").`is`(id))
+            '@' in query -> filters.add(Criteria.where("email").`is`(query))
+            nameSearch -> filters.add(Criteria.where("searchName").regex("^" + Pattern.quote(query)))
+        }
+        cursor?.let {
+            filters.add(if (nameSearch) Criteria().orOperator(
+                Criteria.where("searchName").gt(it.name),
+                Criteria.where("searchName").`is`(it.name).and("_id").gt(it.id),
+            ) else Criteria.where("_id").gt(it.id))
+        }
+        val mongoQuery = if (filters.isEmpty()) Query() else Query(Criteria().andOperator(*filters.toTypedArray()))
+        val sort = if (nameSearch) Sort.by(Sort.Direction.ASC, "searchName", "_id")
+            else Sort.by(Sort.Direction.ASC, "_id")
+        mongoQuery.with(sort).limit(limit)
+        return template.find(mongoQuery, UserDocument::class.java).map { it.toDomain() }
+    }
 
     override fun findCredentials(email: String): UserCredentials? =
         template.findOne(byEmail(email), UserDocument::class.java)

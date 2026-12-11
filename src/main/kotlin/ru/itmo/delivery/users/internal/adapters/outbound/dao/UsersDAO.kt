@@ -1,12 +1,15 @@
 package ru.itmo.delivery.users.internal.adapters.outbound.dao
 
 import ru.itmo.delivery.users.api.models.User
+import ru.itmo.delivery.users.api.models.UserPage.UserCursor
 import java.util.UUID
 
 interface UsersDAO {
     fun save(user: User, passwordHash: String)
 
     fun get(id: UUID): User?
+
+    fun findAfter(query: String, cursor: UserCursor?, limit: Int): List<User>
 
     fun findCredentials(email: String): UserCredentials?
 
