@@ -7,6 +7,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
     id("org.openapi.generator") version "7.14.0"
     id("dev.detekt") version "2.0.0-alpha.6"
+    kotlin("plugin.lombok") version "2.4.20"
 }
 
 group = "ru.itmo"
@@ -27,11 +28,19 @@ dependencies {
     implementation("com.typesafe:config:1.4.3")
 
     implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-scalar:3.2.1")
     implementation("org.springframework.security:spring-security-crypto")
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
 
     implementation("org.springframework.boot:spring-boot-starter-data-mongodb")
+    implementation("org.springframework.modulith:spring-modulith-starter-mongodb:2.1.3")
+    implementation("org.springframework.boot:spring-boot-starter-data-cassandra")
+    implementation("org.apache.cassandra:java-driver-metrics-micrometer")
+    implementation("org.springframework.boot:spring-boot-starter-liquibase")
+    implementation("org.liquibase:liquibase-core:5.0.4")
+    implementation("org.liquibase.ext:liquibase-cassandra:5.0.4")
+    implementation("com.ing.data:cassandra-jdbc-wrapper:5.0.2")
     implementation(platform("io.mongock:mongock-bom:5.5.1"))
     implementation("io.mongock:mongock-springboot-v3")
     implementation("io.mongock:mongodb-springdata-v4-driver")
@@ -98,6 +107,12 @@ sourceSets.main {
 
 tasks.compileKotlin {
     dependsOn(tasks.openApiGenerate)
+}
+
+tasks.processResources {
+    from(openApiSpec) {
+        into("static")
+    }
 }
 
 tasks.register<Exec>("tspCompile") {

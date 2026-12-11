@@ -1,0 +1,224 @@
+{
+  "apiBaseUrl": "https://delivery.k3s.dc.lysmux.dev/api",
+  "selectedRunId": "delivery-scylla-driver-20261210T191230Z",
+  "runs": [
+    {
+      "runId": "delivery-scylla-20261210T183027Z",
+      "profile": "experiment",
+      "completedAt": "2026-12-10T18:33:15.556Z",
+      "thresholdsPassed": false,
+      "results": [
+        {
+          "stage": "warmup",
+          "offsetSeconds": 0,
+          "durationSeconds": 15,
+          "targetRequestsPerSecond": 5,
+          "completedRequests": 75,
+          "requestsPerSecond": 5,
+          "averageMs": 143.33159866666668,
+          "p95Ms": 235.46712,
+          "failedRequests": 0,
+          "droppedIterations": 0
+        },
+        {
+          "stage": "rate_15",
+          "offsetSeconds": 15,
+          "durationSeconds": 45,
+          "targetRequestsPerSecond": 15,
+          "completedRequests": 676,
+          "requestsPerSecond": 15.022222222222222,
+          "averageMs": 127.15919082840232,
+          "p95Ms": 198.57115000000002,
+          "failedRequests": 0,
+          "droppedIterations": 0
+        },
+        {
+          "stage": "rate_30",
+          "offsetSeconds": 60,
+          "durationSeconds": 45,
+          "targetRequestsPerSecond": 30,
+          "completedRequests": 1350,
+          "requestsPerSecond": 30,
+          "averageMs": 124.49362096296295,
+          "p95Ms": 201.96996499999997,
+          "failedRequests": 0,
+          "droppedIterations": 1
+        },
+        {
+          "stage": "rate_50",
+          "offsetSeconds": 105,
+          "durationSeconds": 60,
+          "targetRequestsPerSecond": 50,
+          "completedRequests": 3001,
+          "requestsPerSecond": 50.016666666666666,
+          "averageMs": 127.40775774741772,
+          "p95Ms": 220.133,
+          "failedRequests": 0,
+          "droppedIterations": 0
+        }
+      ],
+      "measurement": {
+        "durationSeconds": 150,
+        "completedRequests": 5027,
+        "requestsPerSecond": 33.513333333333335,
+        "averageMs": 126.59174105828475,
+        "p95Ms": 213.39955999999998,
+        "failedRequests": 0,
+        "droppedIterations": 1
+      },
+      "startedAt": "2026-12-10T18:30:30.279Z",
+      "scyllaConsistency": "QUORUM",
+      "testObjectCount": 8,
+      "allocation": "initial"
+    },
+    {
+      "runId": "delivery-scylla-20261210T183336Z",
+      "profile": "experiment",
+      "completedAt": "2026-12-10T18:36:22.724Z",
+      "thresholdsPassed": false,
+      "results": [
+        {
+          "stage": "warmup",
+          "offsetSeconds": 0,
+          "durationSeconds": 15,
+          "targetRequestsPerSecond": 5,
+          "completedRequests": 76,
+          "requestsPerSecond": 5.066666666666666,
+          "averageMs": 127.80954736842106,
+          "p95Ms": 195.25164999999998,
+          "failedRequests": 0,
+          "droppedIterations": 0
+        },
+        {
+          "stage": "rate_15",
+          "offsetSeconds": 15,
+          "durationSeconds": 45,
+          "targetRequestsPerSecond": 15,
+          "completedRequests": 660,
+          "requestsPerSecond": 14.666666666666666,
+          "averageMs": 152.53269818181803,
+          "p95Ms": 203.85268499999984,
+          "failedRequests": 1,
+          "droppedIterations": 16
+        },
+        {
+          "stage": "rate_30",
+          "offsetSeconds": 60,
+          "durationSeconds": 45,
+          "targetRequestsPerSecond": 30,
+          "completedRequests": 1347,
+          "requestsPerSecond": 29.933333333333334,
+          "averageMs": 133.85562902746844,
+          "p95Ms": 202.91217,
+          "failedRequests": 0,
+          "droppedIterations": 4
+        },
+        {
+          "stage": "rate_50",
+          "offsetSeconds": 105,
+          "durationSeconds": 60,
+          "targetRequestsPerSecond": 50,
+          "completedRequests": 3000,
+          "requestsPerSecond": 50,
+          "averageMs": 128.3551884000001,
+          "p95Ms": 222.3326349999999,
+          "failedRequests": 0,
+          "droppedIterations": 0
+        }
+      ],
+      "measurement": {
+        "durationSeconds": 150,
+        "completedRequests": 5007,
+        "requestsPerSecond": 33.38,
+        "averageMs": 133.0219049930095,
+        "p95Ms": 218.68527,
+        "failedRequests": 1,
+        "droppedIterations": 20
+      },
+      "startedAt": "2026-12-10T18:33:37.482Z",
+      "scyllaConsistency": "QUORUM",
+      "testObjectCount": 8,
+      "allocation": "increased_preallocated_vus"
+    },
+    {
+      "runId": "delivery-scylla-driver-20261210T191230Z",
+      "profile": "experiment",
+      "completedAt": "2026-12-10T19:15:19.684Z",
+      "thresholdsPassed": false,
+      "results": [
+        {
+          "stage": "warmup",
+          "offsetSeconds": 0,
+          "durationSeconds": 15,
+          "targetRequestsPerSecond": 5,
+          "completedRequests": 76,
+          "requestsPerSecond": 5.066666666666666,
+          "averageMs": 199.39715394736842,
+          "p95Ms": 346.36922500000003,
+          "failedRequests": 0,
+          "droppedIterations": 0
+        },
+        {
+          "stage": "rate_15",
+          "offsetSeconds": 15,
+          "durationSeconds": 45,
+          "targetRequestsPerSecond": 15,
+          "completedRequests": 676,
+          "requestsPerSecond": 15.022222222222222,
+          "averageMs": 131.86839763313608,
+          "p95Ms": 215.25119999999998,
+          "failedRequests": 0,
+          "droppedIterations": 0
+        },
+        {
+          "stage": "rate_30",
+          "offsetSeconds": 60,
+          "durationSeconds": 45,
+          "targetRequestsPerSecond": 30,
+          "completedRequests": 1351,
+          "requestsPerSecond": 30.022222222222222,
+          "averageMs": 117.54966158401187,
+          "p95Ms": 191.76065,
+          "failedRequests": 0,
+          "droppedIterations": 0
+        },
+        {
+          "stage": "rate_50",
+          "offsetSeconds": 105,
+          "durationSeconds": 60,
+          "targetRequestsPerSecond": 50,
+          "completedRequests": 2987,
+          "requestsPerSecond": 49.78333333333333,
+          "averageMs": 146.6235360897218,
+          "p95Ms": 240.29629999999997,
+          "failedRequests": 0,
+          "droppedIterations": 14
+        }
+      ],
+      "measurement": {
+        "durationSeconds": 150,
+        "completedRequests": 5014,
+        "requestsPerSecond": 33.42666666666667,
+        "averageMs": 136.80038530115647,
+        "p95Ms": 220.7664449999999,
+        "failedRequests": 0,
+        "droppedIterations": 14
+      },
+      "startedAt": "2026-12-10T19:12:34.297Z",
+      "scyllaConsistency": "QUORUM",
+      "testObjectCount": 8,
+      "allocation": "increased_preallocated_vus",
+      "backendImageTag": "a4e103cc",
+      "gitOpsRevision": "7dc1186292903bfb4a2782b56c7af1343ba8d7e6",
+      "driverSample": {
+        "evaluatedAt": "2026-12-10T19:15:19.684Z",
+        "windowSeconds": 60,
+        "requestsPerSecond": 4477.933333333333,
+        "averageMs": 1.117311103969093,
+        "p95Ms": 2.3478099741787037,
+        "clientTimeouts": 0
+      }
+    }
+  ],
+  "consistencySource": "application_settings_endpoint"
+}

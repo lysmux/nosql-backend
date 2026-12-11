@@ -4,13 +4,404 @@ info:
   version: 1.0.0
 tags:
   - name: Аутентификация
-  - name: Личный кабинет
+  - name: Пользователи
   - name: Рестораны
   - name: Меню
   - name: Заказы
   - name: Уведомления
   - name: Аналитика
+  - name: События
+  - name: Настройки приложения
 paths:
+  /admin/events/event-types:
+    get:
+      operationId: Events_listEventTypes
+      description: Справочник всех поддерживаемых типов действий для выбора eventType
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - События
+  /admin/events/object-types:
+    get:
+      operationId: Events_listObjectTypes
+      description: Справочник всех поддерживаемых типов объектов для выбора objectType
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - События
+  /admin/events/objects/{objectType}/{objectId}:
+    get:
+      operationId: Events_byObject
+      description: 'Действия пользователей над объектом за период в обратном хронологическом порядке: occurredAt DESC, eventId DESC. Доступно любому пользователю с действующей сессией. Пагинация через nextCursor.'
+      parameters:
+        - name: objectType
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: objectId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+        - $ref: '#/components/parameters/EventPeriod.from'
+        - $ref: '#/components/parameters/EventPeriod.until'
+        - $ref: '#/components/parameters/EventPeriod.size'
+        - $ref: '#/components/parameters/EventPeriod.cursor'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '400':
+          description: 'Некорректный запрос: тело или параметры не прошли валидацию'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - События
+  /admin/events/types/{eventType}:
+    get:
+      operationId: Events_byType
+      description: 'Действия заданного типа за период по всем объектам и пользователям: occurredAt DESC, eventId DESC. Доступно любому пользователю с действующей сессией. Пагинация через nextCursor.'
+      parameters:
+        - name: eventType
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/EventPeriod.from'
+        - $ref: '#/components/parameters/EventPeriod.until'
+        - $ref: '#/components/parameters/EventPeriod.size'
+        - $ref: '#/components/parameters/EventPeriod.cursor'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '400':
+          description: 'Некорректный запрос: тело или параметры не прошли валидацию'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - События
+  /admin/events/users/{userId}:
+    get:
+      operationId: Events_byUser
+      description: 'Действия, совершённые указанным пользователем, за период: occurredAt DESC, eventId DESC. История любого пользователя доступна всем пользователям с действующей сессией. Пагинация через nextCursor.'
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+        - $ref: '#/components/parameters/EventPeriod.from'
+        - $ref: '#/components/parameters/EventPeriod.until'
+        - $ref: '#/components/parameters/EventPeriod.size'
+        - $ref: '#/components/parameters/EventPeriod.cursor'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '400':
+          description: 'Некорректный запрос: тело или параметры не прошли валидацию'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - События
+  /admin/settings/scylla-consistency:
+    get:
+      operationId: Settings_getScyllaConsistency
+      description: Текущий режим consistency для запросов к ScyllaDB
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScyllaConsistencySettings'
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - Настройки приложения
+    put:
+      operationId: Settings_setScyllaConsistency
+      description: Изменяет режим consistency для новых запросов к ScyllaDB. Значение хранится только до перезапуска приложения
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScyllaConsistencySettings'
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - Настройки приложения
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScyllaConsistencySettings'
+  /admin/users:
+    get:
+      operationId: Users_list
+      description: Список пользователей для просмотра их действий. Без поиска сортировка userId ASC; при поиске по началу имени — нормализованное имя ASC, userId ASC
+      parameters:
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 20
+          explode: false
+        - name: cursor
+          in: query
+          required: false
+          description: nextCursor предыдущей страницы для поиска. Для первой страницы не передаётся
+          schema:
+            type: string
+          explode: false
+        - name: query
+          in: query
+          required: false
+          description: Начало имени без учёта регистра, полный email или UUID
+          schema:
+            type: string
+            maxLength: 254
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '400':
+          description: 'Некорректный запрос: тело или параметры не прошли валидацию'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - Пользователи
+  /admin/users/{userId}:
+    get:
+      operationId: Users_read
+      description: Профиль указанного пользователя
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFound'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - Пользователи
   /analytics/orders-by-restaurant:
     get:
       operationId: Analytics_ordersByRestaurant
@@ -1358,7 +1749,7 @@ paths:
   /users/me:
     get:
       operationId: Users_me
-      description: Профиль текущего пользователя. Пароль не возвращается
+      description: Профиль текущего пользователя
       parameters: []
       responses:
         '200':
@@ -1392,7 +1783,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ServiceUnavailable'
       tags:
-        - Личный кабинет
+        - Пользователи
   /users/me/courier-mode:
     put:
       operationId: Users_setCourierMode
@@ -1442,7 +1833,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ServiceUnavailable'
       tags:
-        - Личный кабинет
+        - Пользователи
       requestBody:
         required: true
         content:
@@ -1453,6 +1844,44 @@ security:
   - ApiKeyAuth: []
 components:
   parameters:
+    EventPeriod.cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Курсор из nextCursor предыдущей страницы. Для первой страницы не передаётся
+      schema:
+        type: string
+      explode: false
+    EventPeriod.from:
+      name: from
+      in: query
+      required: true
+      description: Начало периода включительно. Длительность периода не более 31 суток
+      schema:
+        type: string
+        format: date-time
+      explode: false
+    EventPeriod.size:
+      name: size
+      in: query
+      required: false
+      description: 'Количество событий на странице: от 1 до 100, по умолчанию 50'
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 50
+      explode: false
+    EventPeriod.until:
+      name: until
+      in: query
+      required: true
+      description: Конец периода исключительно
+      schema:
+        type: string
+        format: date-time
+      explode: false
     Pagination.page:
       name: page
       in: query
@@ -1576,6 +2005,19 @@ components:
         - conflict
         - service_unavailable
         - internal_error
+    EventPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserAction'
+        nextCursor:
+          type: string
+          description: Курсор следующей страницы. Отсутствует, если продолжения нет
+      description: Страница событий в обратном хронологическом порядке
     Forbidden:
       type: object
       allOf:
@@ -2011,6 +2453,18 @@ components:
           format: int64
           minimum: 0
       description: Счётчик просмотров страницы ресторана для аналитики; считает просмотры, а не уникальных посетителей
+    ScyllaConsistency:
+      type: string
+      enum:
+        - QUORUM
+        - ALL
+    ScyllaConsistencySettings:
+      type: object
+      required:
+        - consistency
+      properties:
+        consistency:
+          $ref: '#/components/schemas/ScyllaConsistency'
     ServiceUnavailable:
       type: object
       allOf:
@@ -2113,6 +2567,57 @@ components:
         createdAt:
           type: string
           format: date-time
+    UserAction:
+      type: object
+      required:
+        - eventId
+        - occurredAt
+        - userId
+        - objectType
+        - objectId
+        - eventType
+        - payload
+      properties:
+        eventId:
+          allOf:
+            - $ref: '#/components/schemas/uuid'
+          description: Идентификатор события
+        occurredAt:
+          type: string
+          format: date-time
+          description: Время действия в UTC
+        userId:
+          allOf:
+            - $ref: '#/components/schemas/uuid'
+          description: Пользователь, совершивший действие
+        objectType:
+          type: string
+          description: Тип объекта из справочника типов объектов
+        objectId:
+          allOf:
+            - $ref: '#/components/schemas/uuid'
+          description: Идентификатор объекта, над которым совершено действие
+        eventType:
+          type: string
+          description: Тип действия из справочника типов действий
+        payload:
+          type: object
+          nullable: true
+          description: Данные действия зависят от eventType. Если дополнительных данных нет, значение равно null.
+      description: Сохранённое действие пользователя
+    UserPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        nextCursor:
+          type: string
+          description: Курсор продолжения поиска. Не задан, если продолжения нет
+      description: Страница пользователей
     email:
       type: string
       maxLength: 254

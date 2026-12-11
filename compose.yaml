@@ -1,6 +1,28 @@
 name: delivery
 
 services:
+  scylla:
+    image: scylladb/scylla:2026.2
+    command: ["--smp", "1", "--memory", "1G"]
+    ports:
+      - "127.0.0.1:9142:9042"
+    volumes:
+      - scylla_data:/var/lib/scylla
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'SELECT release_version FROM system.local' > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+  scylla-init:
+    image: scylladb/scylla:2026.2
+    depends_on:
+      scylla:
+        condition: service_healthy
+    entrypoint: ["cqlsh", "scylla", "-f", "/init/keyspace.cql"]
+    volumes:
+      - ./docker/cassandra/keyspace.cql:/init/keyspace.cql:ro
+    restart: "no"
   riak:
     image: registry.dc.lysmux.dev/cicd/riak-kv:3.4.1
     hostname: riak
@@ -39,5 +61,6 @@ services:
       retries: 20
 
 volumes:
+  scylla_data:
   riak_data:
   mongo_data:
