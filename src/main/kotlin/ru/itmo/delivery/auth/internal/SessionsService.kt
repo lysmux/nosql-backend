@@ -8,7 +8,9 @@ import ru.itmo.delivery.auth.internal.adapters.outbound.dao.SessionsDAO
 import ru.itmo.delivery.auth.internal.config.SessionConfig
 import ru.itmo.delivery.shared.exceptions.AppException
 import ru.itmo.delivery.shared.exceptions.ServiceUnavailableException
+import java.security.SecureRandom
 import java.time.Instant
+import java.util.Base64
 import java.util.UUID
 
 @Service
@@ -17,7 +19,14 @@ class SessionsService(
     private val config: SessionConfig,
 ) : Sessions {
     override fun create(userId: UUID): Session =
-        storageCall { Session(UUID.randomUUID().toString(), userId, nextExpiry()).also(dao::save) }
+        storageCall {
+            Session(
+                SessionTokenGenerator.generate(),
+                userId,
+                nextExpiry()
+            ).also(dao::save)
+        }
+
 
     override fun resolve(token: String): UUID = storageCall {
         val session = dao.get(token) ?: throw SessionExpiredException()

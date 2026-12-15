@@ -1,6 +1,12 @@
 package ru.itmo.delivery.restaurants.internal
 
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import ru.itmo.delivery.events.api.EventJournal
+import ru.itmo.delivery.events.api.models.EventType
+import ru.itmo.delivery.events.api.models.UserAction
+import ru.itmo.delivery.restaurants.api.events.RestaurantCreatedPayload
+import ru.itmo.delivery.restaurants.api.events.RestaurantUpdatedPayload
 import ru.itmo.delivery.restaurants.api.Restaurants
 import ru.itmo.delivery.restaurants.api.exceptions.RestaurantNotFoundException
 import ru.itmo.delivery.restaurants.api.models.Restaurant
@@ -10,6 +16,8 @@ import ru.itmo.delivery.restaurants.internal.adapters.outbound.dao.RestaurantsDA
 import ru.itmo.delivery.shared.exceptions.ForbiddenException
 import ru.itmo.delivery.shared.exceptions.ServiceUnavailableException
 import ru.itmo.delivery.shared.exceptions.ValidationException
+import ru.itmo.delivery.shared.ids.Uuids
+import ru.itmo.delivery.shared.mongo.afterCommit
 import ru.itmo.delivery.shared.models.Paged
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -20,17 +28,28 @@ class RestaurantsService(
     private val dao: RestaurantsDAO,
     private val visits: RestaurantVisitsDAO,
     private val catalogCache: RestaurantCatalogCache,
+    private val journal: EventJournal,
 ) : Restaurants {
+    @Transactional
     override fun create(ownerId: UUID, name: String): Restaurant {
         val restaurant = Restaurant(
-            restaurantId = UUID.randomUUID(),
+            restaurantId = Uuids.next(),
             ownerId = ownerId,
             name = checkName(name),
             createdAt = Instant.now().truncatedTo(ChronoUnit.MILLIS),
         )
 
         dao.save(restaurant)
-        catalogCache.invalidate()
+        journal.record(UserAction(
+            ownerId,
+            restaurant.restaurantId,
+            EventType.RESTAURANT_CREATED,
+            RestaurantCreatedPayload(restaurant.name),
+            occurredAt = restaurant.createdAt,
+        ))
+
+        afterCommit(catalogCache::invalidate)
+
         return restaurant
     }
 
@@ -51,12 +70,20 @@ class RestaurantsService(
         return paginate(publicCatalog(), page, size)
     }
 
+    @Transactional
     override fun update(ownerId: UUID, restaurantId: UUID, name: String): Restaurant {
-        requireOwned(ownerId, restaurantId)
+        val current = requireOwned(ownerId, restaurantId)
 
         val updated = dao.updateName(restaurantId, checkName(name)) ?: throw RestaurantNotFoundException(restaurantId)
+        journal.record(UserAction(
+            ownerId,
+            restaurantId,
+            EventType.RESTAURANT_UPDATED,
+            RestaurantUpdatedPayload(current.name, updated.name),
+        ))
 
-        catalogCache.invalidate()
+        afterCommit(catalogCache::invalidate)
+
         return updated
     }
 

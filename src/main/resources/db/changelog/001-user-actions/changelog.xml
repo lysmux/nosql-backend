@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="001-create-events-by-object" author="delivery">
+        <sqlFile path="cql/events-by-object.cql" relativeToChangelogFile="true" splitStatements="true"/>
+        <rollback>
+            <sqlFile path="rollback/events-by-object.cql" relativeToChangelogFile="true" splitStatements="true"/>
+        </rollback>
+    </changeSet>
+    <changeSet id="002-create-events-by-user" author="delivery">
+        <sqlFile path="cql/events-by-user.cql" relativeToChangelogFile="true" splitStatements="true"/>
+        <rollback>
+            <sqlFile path="rollback/events-by-user.cql" relativeToChangelogFile="true" splitStatements="true"/>
+        </rollback>
+    </changeSet>
+    <changeSet id="003-create-events-by-type" author="delivery">
+        <sqlFile path="cql/events-by-type.cql" relativeToChangelogFile="true" splitStatements="true"/>
+        <rollback>
+            <sqlFile path="rollback/events-by-type.cql" relativeToChangelogFile="true" splitStatements="true"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

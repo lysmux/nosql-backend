@@ -3,17 +3,26 @@ package ru.itmo.delivery.users.internal
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import ru.itmo.delivery.auth.api.exceptions.InvalidCredentialsException
+import ru.itmo.delivery.events.api.EventJournal
+import ru.itmo.delivery.events.api.models.EventType
+import ru.itmo.delivery.events.api.models.UserAction
+import ru.itmo.delivery.users.api.events.CourierModeChangedPayload
 import ru.itmo.delivery.shared.exceptions.ValidationException
+import ru.itmo.delivery.shared.ids.Uuids
 import ru.itmo.delivery.users.api.CourierAvailability
 import ru.itmo.delivery.users.api.Users
 import ru.itmo.delivery.users.api.exceptions.CourierModeConflictException
 import ru.itmo.delivery.users.api.exceptions.EmailConflictException
 import ru.itmo.delivery.users.api.exceptions.UserNotFoundException
 import ru.itmo.delivery.users.api.models.User
+import ru.itmo.delivery.users.api.models.UserPage.UserCursor
+import ru.itmo.delivery.users.api.models.UserPage
 import ru.itmo.delivery.users.internal.adapters.outbound.dao.UsersDAO
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import java.util.UUID
 
 @Service
@@ -21,13 +30,15 @@ class UsersService(
     private val dao: UsersDAO,
     private val passwordEncoder: PasswordEncoder,
     private val courierAvailability: CourierAvailability,
+    private val journal: EventJournal,
 ) : Users {
-    private val dummyHash = hash(UUID.randomUUID().toString())
+    private val dummyHash = hash(Uuids.next().toString())
 
+    @Transactional
     override fun register(name: String, email: String, password: String): User {
         val normalizedEmail = normalizeEmail(email)
         val user = User(
-            id = UUID.randomUUID(),
+            id = Uuids.next(),
             name = checkName(name),
             email = checkEmail(normalizedEmail),
             courierModeEnabled = false,
@@ -43,6 +54,14 @@ class UsersService(
             throw EmailConflictException()
         }
 
+        journal.record(
+            UserAction<Nothing>(
+                user.id,
+                user.id,
+                EventType.USER_REGISTERED,
+                occurredAt = user.createdAt,
+            ),
+        )
         return user
     }
 
@@ -58,6 +77,20 @@ class UsersService(
 
     override fun get(id: UUID): User? = dao.get(id)
 
+    override fun list(size: Int, cursor: UserCursor?, query: String?): UserPage {
+        val search = query.orEmpty().trim().lowercase(Locale.ROOT)
+        if (size !in 1..MAX_PAGE_SIZE || search.length > MAX_EMAIL_LENGTH) {
+            throw ValidationException("Expected size between 1 and 100 and query up to 254 characters")
+        }
+        val candidates = dao.findAfter(search, cursor, size + 1)
+        val items = candidates.take(size)
+        val nextCursor = if (candidates.size > size) {
+            val last = items.last()
+            UserCursor(last.name.lowercase(Locale.ROOT), last.id)
+        } else null
+        return UserPage(items, nextCursor)
+    }
+
     override fun getAll(ids: Collection<UUID>): Map<UUID, User> =
         if (ids.isEmpty()) emptyMap() else dao.getAll(ids)
 
@@ -69,13 +102,23 @@ class UsersService(
 
     override fun clearActiveOrder(courierId: UUID) = dao.setActiveOrder(courierId, null)
 
+    @Transactional
     override fun setCourierMode(userId: UUID, enabled: Boolean): User {
         val user = dao.get(userId) ?: throw UserNotFoundException(userId)
 
         if (user.courierModeEnabled == enabled) return user
         if (!enabled && courierAvailability.existsActiveAssignment(userId)) throw CourierModeConflictException()
 
-        return dao.updateCourierMode(userId, enabled) ?: throw UserNotFoundException(userId)
+        val updated = dao.updateCourierMode(userId, enabled) ?: throw UserNotFoundException(userId)
+        journal.record(
+            UserAction(
+                userId,
+                userId,
+                EventType.COURIER_MODE_CHANGED,
+                CourierModeChangedPayload(user.courierModeEnabled, enabled),
+            ),
+        )
+        return updated
     }
 
     private fun hash(password: String): String = checkNotNull(passwordEncoder.encode(password))
@@ -105,6 +148,7 @@ class UsersService(
     }
 
     private companion object {
+        const val MAX_PAGE_SIZE = 100
         const val MAX_NAME_LENGTH = 120
         const val MAX_EMAIL_LENGTH = 254
         const val MIN_PASSWORD_LENGTH = 8

@@ -1,7 +1,14 @@
 package ru.itmo.delivery.menu.internal
 
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import ru.itmo.delivery.auth.api.exceptions.SessionExpiredException
+import ru.itmo.delivery.events.api.EventJournal
+import ru.itmo.delivery.events.api.models.EventType
+import ru.itmo.delivery.events.api.models.UserAction
+import ru.itmo.delivery.menu.api.events.MenuItemArchivedPayload
+import ru.itmo.delivery.menu.api.events.MenuItemCreatedPayload
+import ru.itmo.delivery.menu.api.events.MenuItemUpdatedPayload
 import ru.itmo.delivery.menu.api.Menu
 import ru.itmo.delivery.menu.api.exceptions.MenuItemNotFoundException
 import ru.itmo.delivery.menu.api.models.MenuItem
@@ -12,6 +19,8 @@ import ru.itmo.delivery.menu.internal.adapters.outbound.cache.MenuCache
 import ru.itmo.delivery.menu.internal.adapters.outbound.dao.MenuDAO
 import ru.itmo.delivery.restaurants.api.Restaurants
 import ru.itmo.delivery.shared.exceptions.ValidationException
+import ru.itmo.delivery.shared.ids.Uuids
+import ru.itmo.delivery.shared.mongo.afterCommit
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -22,6 +31,7 @@ class MenuService(
     private val dao: MenuDAO,
     private val cache: MenuCache,
     private val restaurants: Restaurants,
+    private val journal: EventJournal,
 ) : Menu {
     override fun list(restaurantId: UUID, includeUnavailable: Boolean, requesterId: UUID?): List<MenuItem> {
         if (includeUnavailable) {
@@ -35,12 +45,13 @@ class MenuService(
             ?: dao.findAll(restaurantId, onlyAvailable = true).also { cache.put(restaurantId, it) }
     }
 
+    @Transactional
     override fun create(ownerId: UUID, restaurantId: UUID, request: NewMenuItem): MenuItem {
         restaurants.requireOwned(ownerId, restaurantId)
 
         val timestamp = now()
         val item = MenuItem(
-            menuItemId = UUID.randomUUID(),
+            menuItemId = Uuids.next(),
             restaurantId = restaurantId,
             name = checkName(request.name),
             description = checkDescription(request.description),
@@ -51,10 +62,26 @@ class MenuService(
         )
 
         dao.save(item)
-        cache.invalidate(restaurantId)
+        journal.record(
+            UserAction(
+                ownerId,
+                item.menuItemId,
+                EventType.MENU_ITEM_CREATED,
+                MenuItemCreatedPayload(
+                    restaurantId,
+                    item.name,
+                    item.price,
+                ),
+                occurredAt = timestamp,
+            )
+        )
+
+        afterCommit { cache.invalidate(restaurantId) }
+
         return item
     }
 
+    @Transactional
     override fun update(ownerId: UUID, restaurantId: UUID, menuItemId: UUID, patch: MenuItemPatch): MenuItem {
         restaurants.requireOwned(ownerId, restaurantId)
         if (patch.isEmpty()) throw ValidationException("Изменение не содержит полей")
@@ -69,14 +96,43 @@ class MenuService(
         )
 
         if (!dao.updateActive(updated)) throw MenuItemNotFoundException(menuItemId)
-        cache.invalidate(restaurantId)
+        afterCommit { cache.invalidate(restaurantId) }
+        journal.record(
+            UserAction(
+                ownerId,
+                menuItemId,
+                EventType.MENU_ITEM_UPDATED,
+                MenuItemUpdatedPayload(
+                    restaurantId,
+                    current.name,
+                    updated.name,
+                    current.price,
+                    updated.price,
+                    current.available,
+                    updated.available,
+                    current.description,
+                    updated.description,
+                ),
+                occurredAt = updated.updatedAt,
+            )
+        )
         return updated
     }
 
+    @Transactional
     override fun archive(ownerId: UUID, restaurantId: UUID, menuItemId: UUID) {
         restaurants.requireOwned(ownerId, restaurantId)
         if (!dao.archive(restaurantId, menuItemId, now())) throw MenuItemNotFoundException(menuItemId)
-        cache.invalidate(restaurantId)
+        journal.record(
+            UserAction(
+                ownerId,
+                menuItemId,
+                EventType.MENU_ITEM_ARCHIVED,
+                MenuItemArchivedPayload(restaurantId)
+            ),
+        )
+
+        afterCommit { cache.invalidate(restaurantId) }
     }
 
     override fun lookupForOrder(menuItemIds: Collection<UUID>): Map<UUID, OrderMenuItem> =

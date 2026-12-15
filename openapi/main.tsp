@@ -17,6 +17,10 @@ import "./features/notifications/models.tsp";
 import "./features/notifications/resource.tsp";
 import "./features/analytics/models.tsp";
 import "./features/analytics/resource.tsp";
+import "./features/events/models.tsp";
+import "./features/events/resource.tsp";
+import "./features/settings/models.tsp";
+import "./features/settings/resource.tsp";
 
 using TypeSpec.Http;
 using TypeSpec.OpenAPI;

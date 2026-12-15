@@ -13,6 +13,7 @@ import ru.itmo.delivery.orders.api.models.Order
 import ru.itmo.delivery.orders.api.models.OrderStatus
 import ru.itmo.delivery.orders.api.models.StatusHistoryEntry
 import ru.itmo.delivery.shared.exceptions.ValidationException
+import ru.itmo.delivery.shared.ids.Uuids
 import ru.itmo.delivery.shared.models.Paged
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -34,7 +35,7 @@ class NotificationsService(
     fun createFor(order: Order, eventType: OrderEventType, entry: StatusHistoryEntry) {
         dao.save(
             NotificationRecord(
-                notificationId = UUID.randomUUID(),
+                notificationId = Uuids.next(),
                 userId = order.userId,
                 orderId = order.orderId,
                 eventType = eventType.toNotificationEventType(),
