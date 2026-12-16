@@ -1,6 +1,7 @@
 package ru.itmo.delivery.users.internal.adapters.outbound.dao.impl
 
 import org.springframework.data.annotation.Id
+import org.springframework.data.annotation.Version
 import org.springframework.data.mongodb.core.mapping.Document
 import java.time.Instant
 import java.util.Locale
@@ -16,6 +17,7 @@ data class UserDocument(
     val createdAt: Instant,
     val activeOrderId: UUID? = null,
     val searchName: String = name.lowercase(Locale.ROOT),
+    @Version val version: Long? = null,
 ) {
     companion object {
         const val COLLECTION = "users"

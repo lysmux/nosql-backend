@@ -1,6 +1,7 @@
 package ru.itmo.delivery.menu.internal.adapters.outbound.dao.impl
 
 import org.springframework.data.annotation.Id
+import org.springframework.data.annotation.Version
 import org.springframework.data.mongodb.core.mapping.Document
 import java.math.BigDecimal
 import java.time.Instant
@@ -17,6 +18,7 @@ data class MenuItemDocument(
     val archived: Boolean,
     val createdAt: Instant,
     val updatedAt: Instant,
+    @Version val version: Long? = null,
 ) {
     companion object {
         const val COLLECTION = "menu_items"

@@ -1,6 +1,7 @@
 package ru.itmo.delivery.orders.internal.adapters.outbound.dao.impl
 
 import org.springframework.data.annotation.Id
+import org.springframework.data.annotation.Version
 import org.springframework.data.mongodb.core.mapping.Document
 import ru.itmo.delivery.orders.api.models.ActorType
 import ru.itmo.delivery.orders.api.models.OrderStatus
@@ -22,6 +23,7 @@ data class OrderDocument(
     val history: List<StatusHistoryDocument>,
     val createdAt: Instant,
     val updatedAt: Instant,
+    @Version val version: Long? = null,
 ) {
     companion object {
         const val COLLECTION = "orders"
