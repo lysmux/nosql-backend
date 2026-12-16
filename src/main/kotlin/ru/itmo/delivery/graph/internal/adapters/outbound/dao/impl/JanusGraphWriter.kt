@@ -6,7 +6,7 @@ import org.springframework.core.NestedExceptionUtils.getMostSpecificCause
 import org.springframework.core.retry.RetryPolicy
 import org.springframework.core.retry.RetryTemplate
 import org.springframework.stereotype.Repository
-import ru.itmo.delivery.graph.internal.adapters.outbound.dao.GraphDAO
+import ru.itmo.delivery.graph.internal.adapters.outbound.dao.GraphWriter
 import ru.itmo.delivery.graph.internal.models.GraphVertex
 import ru.itmo.delivery.graph.internal.models.VertexKey
 import ru.itmo.delivery.shared.exceptions.ServiceUnavailableException
@@ -14,9 +14,9 @@ import java.time.Duration
 import kotlin.jvm.optionals.getOrNull
 
 @Repository
-class JanusGraphDao(
-    private val writer: GraphBatchWriter,
-) : GraphDAO {
+class JanusGraphWriter(
+    private val batchWriter: GraphBatchWriter,
+) : GraphWriter {
     private val retry = RetryTemplate(
         RetryPolicy.builder()
             .predicate(::isWriteConflict)
@@ -45,7 +45,7 @@ class JanusGraphDao(
 
     private fun writeBatch(batch: List<GraphVertex>): Set<VertexKey> =
         try {
-            retry.execute { writer.write(batch) }
+            retry.execute { batchWriter.write(batch) }
         } catch (exception: Exception) {
             log.atError()
                 .addKeyValue("vertices", batch.size)
@@ -72,6 +72,6 @@ class JanusGraphDao(
             "org.janusgraph.core.SchemaViolationException",
         )
 
-        val log = LoggerFactory.getLogger(JanusGraphDao::class.java)
+        val log = LoggerFactory.getLogger(JanusGraphWriter::class.java)
     }
 }

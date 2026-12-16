@@ -15,6 +15,8 @@ data class VertexKey(val type: EventObjectType, val id: UUID) {
         }
 }
 
+data class Dependency(val from: String, val to: String)
+
 data class GraphVertex(
     val key: VertexKey,
     val version: Long,

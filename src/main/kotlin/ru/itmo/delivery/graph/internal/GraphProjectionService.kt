@@ -2,7 +2,7 @@ package ru.itmo.delivery.graph.internal
 
 import org.springframework.stereotype.Service
 import ru.itmo.delivery.events.api.models.EventObjectType
-import ru.itmo.delivery.graph.internal.adapters.outbound.dao.GraphDAO
+import ru.itmo.delivery.graph.internal.adapters.outbound.dao.GraphWriter
 import ru.itmo.delivery.graph.internal.models.GraphVertex
 import ru.itmo.delivery.graph.internal.models.toVertex
 import ru.itmo.delivery.menu.api.Menu
@@ -13,7 +13,7 @@ import java.util.UUID
 
 @Service
 class GraphProjectionService(
-    private val graph: GraphDAO,
+    private val writer: GraphWriter,
     private val users: Users,
     private val restaurants: Restaurants,
     private val menu: Menu,
@@ -21,7 +21,7 @@ class GraphProjectionService(
     fun project(vertex: GraphVertex) = project(listOf(vertex))
 
     fun project(vertices: List<GraphVertex>) {
-        val missing = graph.upsert(vertices)
+        val missing = writer.upsert(vertices)
         if (missing.isEmpty()) return
 
         if (vertices.any { it.key in missing }) {
@@ -31,7 +31,7 @@ class GraphProjectionService(
         for ((type, keys) in missing.groupBy { it.type }) {
             project(loadDependencies(type, keys.map { it.id }))
         }
-        if (graph.upsert(vertices).isNotEmpty()) {
+        if (writer.upsert(vertices).isNotEmpty()) {
             throw ServiceUnavailableException("Unresolved graph dependencies")
         }
     }

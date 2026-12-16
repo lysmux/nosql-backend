@@ -228,6 +228,108 @@ paths:
                 $ref: '#/components/schemas/ServiceUnavailable'
       tags:
         - События
+  /admin/graph/betweenness:
+    get:
+      operationId: Graph_betweenness
+      description: Вершины графа зависимостей по убыванию центральности. При равных значениях порядок определяется externalId.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Максимальное число вершин в ответе
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VertexBetweenness'
+        '400':
+          description: 'Некорректный запрос: тело или параметры не прошли валидацию'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - Граф доставки
+  /admin/graph/cycles:
+    get:
+      operationId: Graph_cycles
+      description: Простые направленные циклы зависимостей. Один цикл возвращается один раз, независимо от начальной вершины.
+      parameters:
+        - name: maxLength
+          in: query
+          required: false
+          description: Максимальное число рёбер в цикле включительно
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 12
+            default: 6
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GraphCycle'
+        '400':
+          description: 'Некорректный запрос: тело или параметры не прошли валидацию'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - Граф доставки
   /admin/graph/sync:
     post:
       operationId: Graph_sync
@@ -2073,6 +2175,21 @@ components:
       allOf:
         - $ref: '#/components/schemas/ErrorBody'
       description: Недостаточно прав для операции
+    GraphCycle:
+      type: object
+      required:
+        - length
+        - path
+      properties:
+        length:
+          type: integer
+          format: int32
+          description: Число направленных рёбер в цикле
+        path:
+          type: array
+          items:
+            type: string
+          description: Внешние идентификаторы вершин в порядке обхода. Первая вершина повторяется в конце.
     GraphSyncResult:
       type: object
       required:
@@ -2688,6 +2805,19 @@ components:
           type: string
           description: Курсор продолжения поиска. Не задан, если продолжения нет
       description: Страница пользователей
+    VertexBetweenness:
+      type: object
+      required:
+        - externalId
+        - score
+      properties:
+        externalId:
+          type: string
+          description: Внешний идентификатор вершины в графе
+        score:
+          type: number
+          format: double
+          description: Ненормированная центральность по посредничеству для направленных зависимостей
     email:
       type: string
       maxLength: 254
