@@ -12,6 +12,7 @@ tags:
   - name: Аналитика
   - name: События
   - name: Настройки приложения
+  - name: Граф доставки
 paths:
   /admin/events/event-types:
     get:
@@ -227,6 +228,55 @@ paths:
                 $ref: '#/components/schemas/ServiceUnavailable'
       tags:
         - События
+  /admin/graph/sync:
+    post:
+      operationId: Graph_sync
+      description: Обновляет проекцию MongoDB в JanusGraph. Возвращает число обработанных вершин и рёбер, включая уже существующие.
+      parameters:
+        - name: batchSize
+          in: query
+          required: false
+          description: Число документов MongoDB на страницу
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 500
+            default: 100
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphSyncResult'
+        '400':
+          description: 'Некорректный запрос: тело или параметры не прошли валидацию'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '401':
+          description: Требуется действующая сессия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unauthorized'
+        '500':
+          description: Непредвиденная ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalError'
+        '503':
+          description: Хранилище временно недоступно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailable'
+      tags:
+        - Граф доставки
   /admin/settings/scylla-consistency:
     get:
       operationId: Settings_getScyllaConsistency
@@ -2023,6 +2073,26 @@ components:
       allOf:
         - $ref: '#/components/schemas/ErrorBody'
       description: Недостаточно прав для операции
+    GraphSyncResult:
+      type: object
+      required:
+        - verticesProcessed
+        - edgesProcessed
+        - batches
+        - elapsedMillis
+      properties:
+        verticesProcessed:
+          type: integer
+          format: int64
+        edgesProcessed:
+          type: integer
+          format: int64
+        batches:
+          type: integer
+          format: int64
+        elapsedMillis:
+          type: integer
+          format: int64
     InternalError:
       type: object
       allOf:

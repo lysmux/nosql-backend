@@ -23,6 +23,29 @@ services:
     volumes:
       - ./docker/cassandra/keyspace.cql:/init/keyspace.cql:ro
     restart: "no"
+  janusgraph:
+    image: janusgraph/janusgraph:1.2.0
+    depends_on:
+      scylla:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8182:8182"
+    volumes:
+      - ./docker/janusgraph/schema.json:/etc/janusgraph-schema.json:ro
+    environment:
+      JANUS_PROPS_TEMPLATE: cql
+      janusgraph.schema.init.strategy: json
+      janusgraph.schema.init.json.file: /etc/janusgraph-schema.json
+      janusgraph.storage.hostname: scylla
+      janusgraph.storage.cql.keyspace: delivery_graph
+      janusgraph.storage.cql.replication-strategy-class: NetworkTopologyStrategy
+      janusgraph.storage.cql.replication-strategy-options: "datacenter1,1"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "true > /dev/tcp/127.0.0.1/8182"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
   riak:
     image: registry.dc.lysmux.dev/cicd/riak-kv:3.4.1
     hostname: riak

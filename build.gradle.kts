@@ -35,6 +35,7 @@ dependencies {
 
     implementation("org.springframework.boot:spring-boot-starter-data-mongodb")
     implementation("org.springframework.modulith:spring-modulith-starter-mongodb:2.1.3")
+    implementation("org.apache.tinkerpop:gremlin-driver:3.8.2")
     implementation("org.springframework.boot:spring-boot-starter-data-cassandra")
     implementation("org.apache.cassandra:java-driver-metrics-micrometer")
     implementation("org.springframework.boot:spring-boot-starter-liquibase")
