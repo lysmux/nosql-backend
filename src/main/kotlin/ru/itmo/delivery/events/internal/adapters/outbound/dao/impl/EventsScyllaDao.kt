@@ -1,5 +1,8 @@
 package ru.itmo.delivery.events.internal.adapters.outbound.dao.impl
 
+import org.springframework.dao.DataAccessException
+import org.springframework.data.cassandra.CassandraConnectionFailureException
+import org.springframework.data.cassandra.CassandraInsufficientReplicasAvailableException
 import org.springframework.data.cassandra.core.cql.CqlTemplate
 import org.springframework.data.cassandra.core.cql.RowMapper
 import org.springframework.stereotype.Repository
@@ -10,6 +13,7 @@ import ru.itmo.delivery.events.api.models.UserAction
 import ru.itmo.delivery.events.internal.EventBuckets
 import ru.itmo.delivery.events.internal.UserActionPosition
 import ru.itmo.delivery.events.internal.adapters.outbound.dao.EventJournalDAO
+import ru.itmo.delivery.shared.exceptions.ServiceUnavailableException
 import tools.jackson.databind.DeserializationFeature
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
@@ -88,10 +92,18 @@ class EventsScyllaDao(
         before: UserActionPosition,
         limit: Int,
         vararg keys: Any,
-    ): List<StoredUserAction> = cql.query(
-        query, eventRowMapper, *keys,
-        date, bucket, start.occurredAt, start.eventId, before.occurredAt, before.eventId, limit,
-    )
+    ): List<StoredUserAction> = try {
+        cql.query(
+            query, eventRowMapper, *keys,
+            date, bucket, start.occurredAt, start.eventId, before.occurredAt, before.eventId, limit,
+        )
+    } catch (failure: DataAccessException) {
+        when (failure) {
+            is CassandraConnectionFailureException, is CassandraInsufficientReplicasAvailableException ->
+                throw ServiceUnavailableException("Event journal is unavailable").apply { initCause(failure) }
+            else -> throw failure
+        }
+    }
 
     private companion object {
         const val SELECT_COLUMNS = "event_id, occurred_at, user_id, object_id, event_type, payload_json"

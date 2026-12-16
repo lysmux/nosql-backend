@@ -11,16 +11,11 @@ class ConsistencyAwareCqlTemplate(
     sessionFactory: SessionFactory,
     private val settings: ScyllaConsistencySettings,
 ) : CqlTemplate(sessionFactory) {
-    override fun applyStatementSettings(statement: Statement<*>): Statement<*> {
-        val configuredStatement = super.applyStatementSettings(statement)
-
-        configuredStatement.setConsistencyLevel(
+    override fun applyStatementSettings(statement: Statement<*>): Statement<*> =
+        super.applyStatementSettings(statement).setConsistencyLevel(
             when (settings.getScyllaConsistency()) {
                 ScyllaConsistency.QUORUM -> DefaultConsistencyLevel.QUORUM
                 ScyllaConsistency.ALL -> DefaultConsistencyLevel.ALL
             },
         )
-
-        return configuredStatement
-    }
 }
