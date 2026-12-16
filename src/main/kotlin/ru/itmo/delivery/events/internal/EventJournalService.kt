@@ -1,16 +1,15 @@
 package ru.itmo.delivery.events.internal
 
-import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Propagation
-import org.springframework.transaction.annotation.Transactional
 import ru.itmo.delivery.events.api.EventJournal
 import ru.itmo.delivery.events.api.models.EventPage
 import ru.itmo.delivery.events.api.models.EventPage.EventCursor
 import ru.itmo.delivery.events.api.models.EventQuery
+import ru.itmo.delivery.events.api.models.EventType
 import ru.itmo.delivery.events.api.models.StoredUserAction
 import ru.itmo.delivery.events.api.models.UserAction
 import ru.itmo.delivery.events.internal.adapters.outbound.dao.EventJournalDAO
+import ru.itmo.delivery.shared.events.EntityChanged
 import ru.itmo.delivery.shared.exceptions.ValidationException
 import java.time.Duration
 import java.time.Instant
@@ -20,10 +19,20 @@ import java.time.temporal.ChronoUnit
 @Service
 class EventJournalService(
     private val dao: EventJournalDAO,
-    private val publisher: ApplicationEventPublisher,
 ) : EventJournal {
-    @Transactional(propagation = Propagation.MANDATORY)
-    override fun record(event: UserAction<*>) = publisher.publishEvent(event)
+    override fun append(event: EntityChanged<*>, type: EventType, payload: Any?) {
+        val userId = event.actorId ?: return
+        dao.append(
+            UserAction(
+                userId = userId,
+                objectId = event.objectId,
+                eventType = type,
+                payload = payload,
+                occurredAt = event.occurredAt,
+                eventId = event.eventId,
+            ),
+        )
+    }
 
     override fun read(query: EventQuery, from: Instant, until: Instant, size: Int, cursor: EventCursor?): EventPage {
         validatePageRequest(from, until, size)

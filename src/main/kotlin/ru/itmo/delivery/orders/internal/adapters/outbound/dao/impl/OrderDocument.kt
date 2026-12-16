@@ -1,17 +1,15 @@
 package ru.itmo.delivery.orders.internal.adapters.outbound.dao.impl
 
-import org.springframework.data.annotation.Id
-import org.springframework.data.annotation.Version
 import org.springframework.data.mongodb.core.mapping.Document
 import ru.itmo.delivery.orders.api.models.ActorType
 import ru.itmo.delivery.orders.api.models.OrderStatus
+import ru.itmo.delivery.shared.mongo.BaseDocument
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 
 @Document(collection = OrderDocument.COLLECTION)
-data class OrderDocument(
-    @Id val id: UUID,
+class OrderDocument(
     val userId: UUID,
     val restaurantId: UUID,
     val restaurantName: String,
@@ -21,10 +19,7 @@ data class OrderDocument(
     val status: OrderStatus,
     val courierId: UUID?,
     val history: List<StatusHistoryDocument>,
-    val createdAt: Instant,
-    val updatedAt: Instant,
-    @Version val version: Long? = null,
-) {
+) : BaseDocument() {
     companion object {
         const val COLLECTION = "orders"
     }

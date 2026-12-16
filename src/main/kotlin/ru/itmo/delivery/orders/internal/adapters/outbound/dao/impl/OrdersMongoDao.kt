@@ -1,6 +1,7 @@
 package ru.itmo.delivery.orders.internal.adapters.outbound.dao.impl
 
 import org.springframework.data.domain.Sort
+import org.springframework.data.mongodb.core.FindAndModifyOptions
 import org.springframework.data.mongodb.core.MongoTemplate
 import org.springframework.data.mongodb.core.query.Criteria
 import org.springframework.data.mongodb.core.query.Query
@@ -20,8 +21,7 @@ import ru.itmo.delivery.orders.api.models.StatusHistoryEntry
 import ru.itmo.delivery.orders.internal.adapters.outbound.dao.CourierAssignment
 import ru.itmo.delivery.orders.internal.adapters.outbound.dao.OrdersDAO
 import ru.itmo.delivery.shared.models.Paged
-import java.time.Instant
-import java.time.temporal.ChronoUnit
+import ru.itmo.delivery.shared.mongo.entityUpdate
 import java.util.UUID
 import java.util.regex.Pattern
 
@@ -29,26 +29,23 @@ import java.util.regex.Pattern
 class OrdersMongoDao(
     private val template: MongoTemplate,
 ) : OrdersDAO {
-    override fun save(details: OrderDetails) {
-        template.insert(details.toDocument())
-    }
+    override fun save(details: OrderDetails): Order = template.insert(details.toDocument()).toOrder()
 
     override fun findDetails(orderId: UUID): OrderDetails? =
         template.findById(orderId, OrderDocument::class.java)?.toDetails()
 
-    override fun applyTransition(order: Order, entry: StatusHistoryEntry): Boolean {
+    override fun applyTransition(orderId: UUID, entry: StatusHistoryEntry): Order? {
         val unchanged = Query(
-            Criteria.where("_id").`is`(order.orderId)
+            Criteria.where("_id").`is`(orderId)
                 .and("status").`is`(entry.fromStatus),
         )
 
-        val update = Update()
-            .set("status", order.status)
-            .set("courierId", order.courierId)
-            .set("updatedAt", order.updatedAt)
+        val update = entityUpdate(entry.createdAt)
+            .set("status", entry.toStatus)
             .push("history", entry.toDocument())
+        if (entry.toStatus == OrderStatus.CANCELLED) update.set("courierId", null)
 
-        return template.updateFirst(unchanged, update, OrderDocument::class.java).matchedCount > 0
+        return updateOrder(unchanged, update)
     }
 
     override fun existsActiveByCourier(courierId: UUID): Boolean =
@@ -92,13 +89,18 @@ class OrdersMongoDao(
                 .and("courierId").isNull(),
         )
 
-        val update = Update()
-            .set("courierId", courier)
-            .set("updatedAt", Instant.now().truncatedTo(ChronoUnit.MILLIS))
-        val matched = template.updateFirst(stillUnassigned, update, OrderDocument::class.java)
-            .matchedCount > 0
-        return if (matched) CourierAssignment(picked.id, courier) else null
+        val update = entityUpdate().set("courierId", courier)
+        val assigned = updateOrder(stillUnassigned, update) ?: return null
+        return CourierAssignment(picked.toOrder(), assigned)
     }
+
+    private fun updateOrder(query: Query, update: Update): Order? =
+        template.findAndModify(
+            query,
+            update,
+            FindAndModifyOptions.options().returnNew(true),
+            OrderDocument::class.java,
+        )?.toOrder()
 
     override fun findPage(
         scope: OrderScope,
@@ -162,7 +164,6 @@ class OrdersMongoDao(
     }
 
     private fun OrderDetails.toDocument() = OrderDocument(
-        id = order.orderId,
         userId = order.userId,
         restaurantId = order.restaurantId,
         restaurantName = order.restaurantName,
@@ -172,9 +173,7 @@ class OrdersMongoDao(
         status = order.status,
         courierId = order.courierId,
         history = history.map { it.toDocument() },
-        createdAt = order.createdAt,
-        updatedAt = order.updatedAt,
-    )
+    ).apply { initialize(order) }
 
     private fun OrderItem.toDocument() = OrderItemDocument(
         menuItemId = menuItemId,
@@ -199,18 +198,17 @@ class OrdersMongoDao(
         },
     )
 
-    private fun OrderDocument.toOrder() = Order(
-        orderId = id,
-        userId = userId,
-        restaurantId = restaurantId,
-        restaurantName = restaurantName,
-        items = items.map { it.toItem() },
-        deliveryAddress = deliveryAddress,
-        totalAmount = totalAmount,
-        status = status,
-        courierId = courierId,
-        createdAt = createdAt,
-        updatedAt = updatedAt,
+    private fun OrderDocument.toOrder() = restore(
+        Order(
+            userId = userId,
+            restaurantId = restaurantId,
+            restaurantName = restaurantName,
+            items = items.map { it.toItem() },
+            deliveryAddress = deliveryAddress,
+            totalAmount = totalAmount,
+            status = status,
+            courierId = courierId,
+        ),
     )
 
     private fun OrderItemDocument.toItem() = OrderItem(

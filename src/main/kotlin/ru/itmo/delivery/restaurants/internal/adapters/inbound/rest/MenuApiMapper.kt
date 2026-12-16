@@ -8,7 +8,7 @@ import ru.itmo.delivery.menu.api.models.MenuItemPatch
 import ru.itmo.delivery.menu.api.models.NewMenuItem
 
 fun MenuItem.toDto() = MenuItemDto(
-    menuItemId = menuItemId,
+    menuItemId = id,
     restaurantId = restaurantId,
     name = name,
     price = price,

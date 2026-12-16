@@ -9,12 +9,14 @@ import ru.itmo.delivery.orders.api.models.StatusHistoryEntry
 import ru.itmo.delivery.shared.models.Paged
 import java.util.UUID
 
+data class CourierAssignment(val before: Order, val after: Order)
+
 interface OrdersDAO {
-    fun save(details: OrderDetails)
+    fun save(details: OrderDetails): Order
 
     fun findDetails(orderId: UUID): OrderDetails?
 
-    fun applyTransition(order: Order, entry: StatusHistoryEntry): Boolean
+    fun applyTransition(orderId: UUID, entry: StatusHistoryEntry): Order?
 
     fun assignFreeCourier(couriers: Collection<UUID>): CourierAssignment?
 
@@ -30,5 +32,3 @@ interface OrdersDAO {
         sort: OrderSort,
     ): Paged<Order>
 }
-
-data class CourierAssignment(val orderId: UUID, val courierId: UUID)

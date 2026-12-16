@@ -6,7 +6,7 @@ import ru.itmo.delivery.restaurants.api.models.Restaurant
 import ru.itmo.delivery.shared.models.Paged
 
 fun Restaurant.toDto() = RestaurantDto(
-    restaurantId = restaurantId,
+    restaurantId = id,
     name = name,
     createdAt = createdAt,
 )

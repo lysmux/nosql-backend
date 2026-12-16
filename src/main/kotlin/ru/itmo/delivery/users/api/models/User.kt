@@ -1,12 +1,9 @@
 package ru.itmo.delivery.users.api.models
 
-import java.time.Instant
-import java.util.UUID
+import ru.itmo.delivery.shared.models.BaseEntity
 
-data class User(
-    val id: UUID,
+class User(
     val name: String,
     val email: String,
     val courierModeEnabled: Boolean,
-    val createdAt: Instant,
-)
+) : BaseEntity()

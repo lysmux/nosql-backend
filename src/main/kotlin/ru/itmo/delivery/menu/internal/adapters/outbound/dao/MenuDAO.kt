@@ -1,14 +1,14 @@
 package ru.itmo.delivery.menu.internal.adapters.outbound.dao
 
 import ru.itmo.delivery.menu.api.models.MenuItem
+import ru.itmo.delivery.menu.api.models.MenuItemPatch
 import ru.itmo.delivery.menu.api.models.OrderMenuItem
-import java.time.Instant
 import java.util.UUID
 
 interface MenuDAO {
-    fun save(item: MenuItem)
+    fun save(item: MenuItem): MenuItem
 
-    fun updateActive(item: MenuItem): Boolean
+    fun updateActive(restaurantId: UUID, menuItemId: UUID, patch: MenuItemPatch): MenuItem?
 
     fun findActive(restaurantId: UUID, menuItemId: UUID): MenuItem?
 
@@ -16,5 +16,5 @@ interface MenuDAO {
 
     fun findForOrder(menuItemIds: Collection<UUID>): List<OrderMenuItem>
 
-    fun archive(restaurantId: UUID, menuItemId: UUID, now: Instant): Boolean
+    fun archive(restaurantId: UUID, menuItemId: UUID): MenuItem?
 }

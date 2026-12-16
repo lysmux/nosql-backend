@@ -5,7 +5,7 @@ import ru.itmo.delivery.shared.models.Paged
 import java.util.UUID
 
 interface RestaurantsDAO {
-    fun save(restaurant: Restaurant)
+    fun save(restaurant: Restaurant): Restaurant
 
     fun get(id: UUID): Restaurant?
 

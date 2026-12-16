@@ -1,14 +1,9 @@
 package ru.itmo.delivery.menu.internal
 
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import ru.itmo.delivery.auth.api.exceptions.SessionExpiredException
-import ru.itmo.delivery.events.api.EventJournal
-import ru.itmo.delivery.events.api.models.EventType
-import ru.itmo.delivery.events.api.models.UserAction
-import ru.itmo.delivery.menu.api.events.MenuItemArchivedPayload
-import ru.itmo.delivery.menu.api.events.MenuItemCreatedPayload
-import ru.itmo.delivery.menu.api.events.MenuItemUpdatedPayload
 import ru.itmo.delivery.menu.api.Menu
 import ru.itmo.delivery.menu.api.exceptions.MenuItemNotFoundException
 import ru.itmo.delivery.menu.api.models.MenuItem
@@ -18,12 +13,10 @@ import ru.itmo.delivery.menu.api.models.OrderMenuItem
 import ru.itmo.delivery.menu.internal.adapters.outbound.cache.MenuCache
 import ru.itmo.delivery.menu.internal.adapters.outbound.dao.MenuDAO
 import ru.itmo.delivery.restaurants.api.Restaurants
+import ru.itmo.delivery.shared.events.changed
+import ru.itmo.delivery.shared.events.created
 import ru.itmo.delivery.shared.exceptions.ValidationException
-import ru.itmo.delivery.shared.ids.Uuids
-import ru.itmo.delivery.shared.mongo.afterCommit
 import java.math.BigDecimal
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @Service
@@ -31,7 +24,7 @@ class MenuService(
     private val dao: MenuDAO,
     private val cache: MenuCache,
     private val restaurants: Restaurants,
-    private val journal: EventJournal,
+    private val events: ApplicationEventPublisher,
 ) : Menu {
     override fun list(restaurantId: UUID, includeUnavailable: Boolean, requesterId: UUID?): List<MenuItem> {
         if (includeUnavailable) {
@@ -49,36 +42,17 @@ class MenuService(
     override fun create(ownerId: UUID, restaurantId: UUID, request: NewMenuItem): MenuItem {
         restaurants.requireOwned(ownerId, restaurantId)
 
-        val timestamp = now()
         val item = MenuItem(
-            menuItemId = Uuids.next(),
             restaurantId = restaurantId,
             name = checkName(request.name),
             description = checkDescription(request.description),
             price = checkPrice(request.price),
             available = request.available,
-            createdAt = timestamp,
-            updatedAt = timestamp,
         )
 
-        dao.save(item)
-        journal.record(
-            UserAction(
-                ownerId,
-                item.menuItemId,
-                EventType.MENU_ITEM_CREATED,
-                MenuItemCreatedPayload(
-                    restaurantId,
-                    item.name,
-                    item.price,
-                ),
-                occurredAt = timestamp,
-            )
-        )
-
-        afterCommit { cache.invalidate(restaurantId) }
-
-        return item
+        val saved = dao.save(item)
+        events.created(ownerId, saved)
+        return saved
     }
 
     @Transactional
@@ -87,61 +61,29 @@ class MenuService(
         if (patch.isEmpty()) throw ValidationException("Изменение не содержит полей")
 
         val current = dao.findActive(restaurantId, menuItemId) ?: throw MenuItemNotFoundException(menuItemId)
-        val updated = current.copy(
-            name = patch.name?.let(::checkName) ?: current.name,
-            description = patchedDescription(current.description, patch),
-            price = patch.price?.let(::checkPrice) ?: current.price,
-            available = patch.available ?: current.available,
-            updatedAt = now(),
+        val changes = patch.copy(
+            name = patch.name?.let(::checkName),
+            description = if (patch.descriptionPresent) checkDescription(patch.description) else null,
+            price = patch.price?.let(::checkPrice),
         )
 
-        if (!dao.updateActive(updated)) throw MenuItemNotFoundException(menuItemId)
-        afterCommit { cache.invalidate(restaurantId) }
-        journal.record(
-            UserAction(
-                ownerId,
-                menuItemId,
-                EventType.MENU_ITEM_UPDATED,
-                MenuItemUpdatedPayload(
-                    restaurantId,
-                    current.name,
-                    updated.name,
-                    current.price,
-                    updated.price,
-                    current.available,
-                    updated.available,
-                    current.description,
-                    updated.description,
-                ),
-                occurredAt = updated.updatedAt,
-            )
-        )
+        val updated = dao.updateActive(restaurantId, menuItemId, changes)
+            ?: throw MenuItemNotFoundException(menuItemId)
+        events.changed(ownerId, current, updated)
         return updated
     }
 
     @Transactional
     override fun archive(ownerId: UUID, restaurantId: UUID, menuItemId: UUID) {
         restaurants.requireOwned(ownerId, restaurantId)
-        if (!dao.archive(restaurantId, menuItemId, now())) throw MenuItemNotFoundException(menuItemId)
-        journal.record(
-            UserAction(
-                ownerId,
-                menuItemId,
-                EventType.MENU_ITEM_ARCHIVED,
-                MenuItemArchivedPayload(restaurantId)
-            ),
-        )
 
-        afterCommit { cache.invalidate(restaurantId) }
+        val current = dao.findActive(restaurantId, menuItemId) ?: throw MenuItemNotFoundException(menuItemId)
+        val archived = dao.archive(restaurantId, menuItemId) ?: throw MenuItemNotFoundException(menuItemId)
+        events.changed(ownerId, current, archived)
     }
 
     override fun lookupForOrder(menuItemIds: Collection<UUID>): Map<UUID, OrderMenuItem> =
         if (menuItemIds.isEmpty()) emptyMap() else dao.findForOrder(menuItemIds).associateBy { it.menuItemId }
-
-    private fun patchedDescription(current: String?, patch: MenuItemPatch): String? =
-        if (patch.descriptionPresent) checkDescription(patch.description) else current
-
-    private fun now(): Instant = Instant.now().truncatedTo(ChronoUnit.MILLIS)
 
     private fun checkName(name: String): String {
         val trimmed = name.trim()

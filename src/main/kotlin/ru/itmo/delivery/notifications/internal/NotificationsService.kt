@@ -8,7 +8,6 @@ import ru.itmo.delivery.notifications.api.models.NotificationEventType
 import ru.itmo.delivery.notifications.internal.adapters.outbound.dao.NotificationRecord
 import ru.itmo.delivery.notifications.internal.adapters.outbound.dao.NotificationsDAO
 import ru.itmo.delivery.notifications.internal.adapters.outbound.dao.toNotification
-import ru.itmo.delivery.orders.api.events.OrderEventType
 import ru.itmo.delivery.orders.api.models.Order
 import ru.itmo.delivery.orders.api.models.OrderStatus
 import ru.itmo.delivery.orders.api.models.StatusHistoryEntry
@@ -32,13 +31,17 @@ class NotificationsService(
         return records.withItems(records.items.map { it.toNotification() })
     }
 
-    fun createFor(order: Order, eventType: OrderEventType, entry: StatusHistoryEntry) {
+    fun createFor(order: Order, entry: StatusHistoryEntry) {
         dao.save(
             NotificationRecord(
                 notificationId = Uuids.next(),
                 userId = order.userId,
-                orderId = order.orderId,
-                eventType = eventType.toNotificationEventType(),
+                orderId = order.id,
+                eventType = if (entry.fromStatus == null) {
+                    NotificationEventType.ORDER_CREATED
+                } else {
+                    NotificationEventType.ORDER_STATUS_CHANGED
+                },
                 status = order.status,
                 text = textFor(order),
                 author = NotificationAuthor(entry.actorType, entry.actorId),
@@ -47,8 +50,6 @@ class NotificationsService(
             ),
         )
     }
-
-    private fun OrderEventType.toNotificationEventType() = NotificationEventType.valueOf(name)
 
     private fun textFor(order: Order): String {
         val restaurant = "«${order.restaurantName}»"

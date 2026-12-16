@@ -1,14 +1,13 @@
 package ru.itmo.delivery.users.internal
 
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import ru.itmo.delivery.auth.api.exceptions.InvalidCredentialsException
-import ru.itmo.delivery.events.api.EventJournal
-import ru.itmo.delivery.events.api.models.EventType
-import ru.itmo.delivery.events.api.models.UserAction
-import ru.itmo.delivery.users.api.events.CourierModeChangedPayload
+import ru.itmo.delivery.shared.events.changed
+import ru.itmo.delivery.shared.events.created
 import ru.itmo.delivery.shared.exceptions.ValidationException
 import ru.itmo.delivery.shared.ids.Uuids
 import ru.itmo.delivery.users.api.CourierAvailability
@@ -17,11 +16,9 @@ import ru.itmo.delivery.users.api.exceptions.CourierModeConflictException
 import ru.itmo.delivery.users.api.exceptions.EmailConflictException
 import ru.itmo.delivery.users.api.exceptions.UserNotFoundException
 import ru.itmo.delivery.users.api.models.User
-import ru.itmo.delivery.users.api.models.UserPage.UserCursor
 import ru.itmo.delivery.users.api.models.UserPage
+import ru.itmo.delivery.users.api.models.UserPage.UserCursor
 import ru.itmo.delivery.users.internal.adapters.outbound.dao.UsersDAO
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
 
@@ -30,7 +27,7 @@ class UsersService(
     private val dao: UsersDAO,
     private val passwordEncoder: PasswordEncoder,
     private val courierAvailability: CourierAvailability,
-    private val journal: EventJournal,
+    private val events: ApplicationEventPublisher,
 ) : Users {
     private val dummyHash = hash(Uuids.next().toString())
 
@@ -38,31 +35,22 @@ class UsersService(
     override fun register(name: String, email: String, password: String): User {
         val normalizedEmail = normalizeEmail(email)
         val user = User(
-            id = Uuids.next(),
             name = checkName(name),
             email = checkEmail(normalizedEmail),
             courierModeEnabled = false,
-            createdAt = Instant.now().truncatedTo(ChronoUnit.MILLIS),
         )
 
         checkPassword(password)
         if (dao.existsByEmail(normalizedEmail)) throw EmailConflictException()
 
-        try {
+        val saved = try {
             dao.save(user, hash(password))
         } catch (_: DataIntegrityViolationException) {
             throw EmailConflictException()
         }
 
-        journal.record(
-            UserAction<Nothing>(
-                user.id,
-                user.id,
-                EventType.USER_REGISTERED,
-                occurredAt = user.createdAt,
-            ),
-        )
-        return user
+        events.created(saved.id, saved)
+        return saved
     }
 
     override fun authenticate(email: String, password: String): UUID {
@@ -110,14 +98,7 @@ class UsersService(
         if (!enabled && courierAvailability.existsActiveAssignment(userId)) throw CourierModeConflictException()
 
         val updated = dao.updateCourierMode(userId, enabled) ?: throw UserNotFoundException(userId)
-        journal.record(
-            UserAction(
-                userId,
-                userId,
-                EventType.COURIER_MODE_CHANGED,
-                CourierModeChangedPayload(user.courierModeEnabled, enabled),
-            ),
-        )
+        events.changed(userId, user, updated)
         return updated
     }
 

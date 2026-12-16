@@ -1,11 +1,11 @@
 package ru.itmo.delivery.orders.api.models
 
+import ru.itmo.delivery.shared.models.BaseEntity
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 
-data class Order(
-    val orderId: UUID,
+class Order(
     val userId: UUID,
     val restaurantId: UUID,
     val restaurantName: String,
@@ -14,9 +14,7 @@ data class Order(
     val totalAmount: BigDecimal,
     val status: OrderStatus,
     val courierId: UUID?,
-    val createdAt: Instant,
-    val updatedAt: Instant,
-)
+) : BaseEntity()
 
 data class OrderItem(
     val menuItemId: UUID,

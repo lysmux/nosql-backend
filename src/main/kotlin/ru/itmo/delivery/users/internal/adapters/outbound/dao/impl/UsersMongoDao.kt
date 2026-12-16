@@ -5,8 +5,8 @@ import org.springframework.data.mongodb.core.FindAndModifyOptions
 import org.springframework.data.mongodb.core.MongoTemplate
 import org.springframework.data.mongodb.core.query.Criteria
 import org.springframework.data.mongodb.core.query.Query
-import org.springframework.data.mongodb.core.query.Update
 import org.springframework.stereotype.Repository
+import ru.itmo.delivery.shared.mongo.entityUpdate
 import ru.itmo.delivery.users.api.models.User
 import ru.itmo.delivery.users.api.models.UserPage.UserCursor
 import ru.itmo.delivery.users.internal.adapters.outbound.dao.UserCredentials
@@ -18,18 +18,15 @@ import java.util.regex.Pattern
 class UsersMongoDao(
     private val template: MongoTemplate,
 ) : UsersDAO {
-    override fun save(user: User, passwordHash: String) {
+    override fun save(user: User, passwordHash: String): User =
         template.insert(
             UserDocument(
-                id = user.id,
                 name = user.name,
                 email = user.email,
                 passwordHash = passwordHash,
                 courierModeEnabled = user.courierModeEnabled,
-                createdAt = user.createdAt,
-            ),
-        )
-    }
+            ).apply { initialize(user) },
+        ).toDomain()
 
     override fun get(id: UUID): User? = template.findById(id, UserDocument::class.java)?.toDomain()
 
@@ -72,7 +69,7 @@ class UsersMongoDao(
     override fun updateCourierMode(id: UUID, enabled: Boolean): User? =
         template.findAndModify(
             Query(Criteria.where("_id").`is`(id)),
-            Update().set("courierModeEnabled", enabled),
+            entityUpdate().set("courierModeEnabled", enabled),
             FindAndModifyOptions.options().returnNew(true),
             UserDocument::class.java,
         )?.toDomain()
@@ -86,18 +83,18 @@ class UsersMongoDao(
     override fun setActiveOrder(id: UUID, orderId: UUID?) {
         template.updateFirst(
             Query(Criteria.where("_id").`is`(id)),
-            Update().set("activeOrderId", orderId),
+            entityUpdate().set("activeOrderId", orderId),
             UserDocument::class.java,
         )
     }
 
     private fun byEmail(email: String) = Query(Criteria.where("email").`is`(email))
 
-    private fun UserDocument.toDomain() = User(
-        id = id,
-        name = name,
-        email = email,
-        courierModeEnabled = courierModeEnabled,
-        createdAt = createdAt,
+    private fun UserDocument.toDomain() = restore(
+        User(
+            name = name,
+            email = email,
+            courierModeEnabled = courierModeEnabled,
+        ),
     )
 }

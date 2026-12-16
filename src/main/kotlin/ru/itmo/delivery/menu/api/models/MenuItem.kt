@@ -1,19 +1,17 @@
 package ru.itmo.delivery.menu.api.models
 
+import ru.itmo.delivery.shared.models.BaseEntity
 import java.math.BigDecimal
-import java.time.Instant
 import java.util.UUID
 
-data class MenuItem(
-    val menuItemId: UUID,
+class MenuItem(
     val restaurantId: UUID,
     val name: String,
     val description: String?,
     val price: BigDecimal,
     val available: Boolean,
-    val createdAt: Instant,
-    val updatedAt: Instant,
-)
+    val archived: Boolean = false,
+) : BaseEntity()
 
 data class NewMenuItem(
     val name: String,

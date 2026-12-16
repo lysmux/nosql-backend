@@ -57,7 +57,7 @@ fun StatusHistoryEntry.toDto() = StatusHistoryEntryDto(
 )
 
 fun Order.toDto() = OrderDto(
-    orderId = orderId,
+    orderId = id,
     userId = userId,
     restaurantId = restaurantId,
     restaurantName = restaurantName,
@@ -72,7 +72,7 @@ fun Order.toDto() = OrderDto(
 
 fun OrderDetails.toDto() = OrderDetailsDto(
     history = history.map { it.toDto() },
-    orderId = order.orderId,
+    orderId = order.id,
     userId = order.userId,
     restaurantId = order.restaurantId,
     restaurantName = order.restaurantName,

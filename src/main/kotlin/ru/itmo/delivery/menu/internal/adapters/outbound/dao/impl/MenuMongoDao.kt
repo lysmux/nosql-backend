@@ -1,48 +1,48 @@
 package ru.itmo.delivery.menu.internal.adapters.outbound.dao.impl
 
 import org.springframework.data.domain.Sort
+import org.springframework.data.mongodb.core.FindAndModifyOptions
 import org.springframework.data.mongodb.core.MongoTemplate
 import org.springframework.data.mongodb.core.query.Criteria
 import org.springframework.data.mongodb.core.query.Query
-import org.springframework.data.mongodb.core.query.Update
 import org.springframework.stereotype.Repository
 import ru.itmo.delivery.menu.api.models.MenuItem
+import ru.itmo.delivery.menu.api.models.MenuItemPatch
 import ru.itmo.delivery.menu.api.models.OrderMenuItem
 import ru.itmo.delivery.menu.internal.adapters.outbound.dao.MenuDAO
-import java.time.Instant
+import ru.itmo.delivery.shared.mongo.entityUpdate
 import java.util.UUID
 
 @Repository
 class MenuMongoDao(
     private val template: MongoTemplate,
 ) : MenuDAO {
-    override fun save(item: MenuItem) {
+    override fun save(item: MenuItem): MenuItem =
         template.save(
             MenuItemDocument(
-                id = item.menuItemId,
                 restaurantId = item.restaurantId,
                 name = item.name,
                 description = item.description,
                 price = item.price,
                 available = item.available,
                 archived = false,
-                createdAt = item.createdAt,
-                updatedAt = item.updatedAt,
-            ),
-        )
-    }
+            ).apply { initialize(item) },
+        ).toMenuItem()
 
-    override fun updateActive(item: MenuItem): Boolean =
-        template.updateFirst(
-            active(item.restaurantId, item.menuItemId),
-            Update()
-                .set("name", item.name)
-                .set("description", item.description)
-                .set("price", item.price)
-                .set("available", item.available)
-                .set("updatedAt", item.updatedAt),
+    override fun updateActive(restaurantId: UUID, menuItemId: UUID, patch: MenuItemPatch): MenuItem? {
+        val update = entityUpdate()
+        patch.name?.let { update.set("name", it) }
+        if (patch.descriptionPresent) update.set("description", patch.description)
+        patch.price?.let { update.set("price", it) }
+        patch.available?.let { update.set("available", it) }
+
+        return template.findAndModify(
+            active(restaurantId, menuItemId),
+            update,
+            FindAndModifyOptions.options().returnNew(true),
             MenuItemDocument::class.java,
-        ).matchedCount > 0
+        )?.toMenuItem()
+    }
 
     override fun findActive(restaurantId: UUID, menuItemId: UUID): MenuItem? =
         template.findOne(active(restaurantId, menuItemId), MenuItemDocument::class.java)?.toMenuItem()
@@ -69,12 +69,13 @@ class MenuMongoDao(
             )
         }
 
-    override fun archive(restaurantId: UUID, menuItemId: UUID, now: Instant): Boolean =
-        template.updateFirst(
+    override fun archive(restaurantId: UUID, menuItemId: UUID): MenuItem? =
+        template.findAndModify(
             active(restaurantId, menuItemId),
-            Update().set("archived", true).set("updatedAt", now),
+            entityUpdate().set("archived", true),
+            FindAndModifyOptions.options().returnNew(true),
             MenuItemDocument::class.java,
-        ).matchedCount > 0
+        )?.toMenuItem()
 
     private fun active(restaurantId: UUID, menuItemId: UUID) = Query(
         Criteria.where("restaurantId").`is`(restaurantId)
@@ -82,14 +83,14 @@ class MenuMongoDao(
             .and("archived").`is`(false),
     )
 
-    private fun MenuItemDocument.toMenuItem() = MenuItem(
-        menuItemId = id,
-        restaurantId = restaurantId,
-        name = name,
-        description = description,
-        price = price,
-        available = available,
-        createdAt = createdAt,
-        updatedAt = updatedAt,
+    private fun MenuItemDocument.toMenuItem() = restore(
+        MenuItem(
+            restaurantId = restaurantId,
+            name = name,
+            description = description,
+            price = price,
+            available = available,
+            archived = archived,
+        ),
     )
 }

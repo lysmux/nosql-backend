@@ -7,8 +7,7 @@ import ru.itmo.delivery.menu.api.Menu
 import ru.itmo.delivery.menu.api.exceptions.MenuItemNotFoundException
 import ru.itmo.delivery.menu.api.models.OrderMenuItem
 import ru.itmo.delivery.orders.api.Orders
-import ru.itmo.delivery.orders.api.events.OrderEventType
-import ru.itmo.delivery.orders.api.events.OrderStatusChanged
+import ru.itmo.delivery.orders.api.events.OrderChanged
 import ru.itmo.delivery.orders.api.exceptions.OrderItemsConflictException
 import ru.itmo.delivery.orders.api.exceptions.OrderNotFoundException
 import ru.itmo.delivery.orders.api.exceptions.OrderStatusConflictException
@@ -27,7 +26,6 @@ import ru.itmo.delivery.orders.internal.adapters.outbound.dao.OrdersDAO
 import ru.itmo.delivery.restaurants.api.Restaurants
 import ru.itmo.delivery.shared.exceptions.ForbiddenException
 import ru.itmo.delivery.shared.exceptions.ValidationException
-import ru.itmo.delivery.shared.ids.Uuids
 import ru.itmo.delivery.shared.models.Paged
 import ru.itmo.delivery.users.api.Users
 import java.math.BigDecimal
@@ -53,19 +51,15 @@ class OrdersService(
         val menuItems = menu.lookupForOrder(command.items.map { it.menuItemId })
         val items = snapshotItems(command.restaurantId, command.items, menuItems)
 
-        val timestamp = now()
         val order = Order(
-            orderId = Uuids.next(),
             userId = userId,
-            restaurantId = restaurant.restaurantId,
+            restaurantId = restaurant.id,
             restaurantName = restaurant.name,
             items = items,
             deliveryAddress = address,
             totalAmount = checkTotal(items),
             status = OrderStatus.CREATED,
             courierId = null,
-            createdAt = timestamp,
-            updatedAt = timestamp,
         )
         val placed = StatusHistoryEntry(
             fromStatus = null,
@@ -73,13 +67,13 @@ class OrdersService(
             actorType = ActorType.USER,
             actorId = userId,
             reason = ORDER_PLACED_REASON,
-            createdAt = timestamp,
+            createdAt = order.createdAt,
         )
         val details = OrderDetails(order, listOf(placed))
 
-        dao.save(details)
-        events.publishEvent(OrderStatusChanged(order, OrderEventType.ORDER_CREATED, placed))
-        return details
+        val saved = dao.save(details)
+        events.publishEvent(OrderChanged(before = null, after = saved, entry = placed))
+        return details.copy(order = saved)
     }
 
     override fun list(
@@ -115,7 +109,7 @@ class OrdersService(
 
     private fun ownedRestaurantIds(requesterId: UUID, restaurantId: UUID?): List<UUID> =
         if (restaurantId != null) {
-            listOf(restaurants.requireOwned(requesterId, restaurantId).restaurantId)
+            listOf(restaurants.requireOwned(requesterId, restaurantId).id)
         } else {
             restaurants.ownedIds(requesterId)
         }
@@ -149,26 +143,19 @@ class OrdersService(
         if (roles.isEmpty()) throw OrderNotFoundException(orderId)
         val step = OrderTransitions.resolve(action, roles, current.status)
 
-        val timestamp = now()
-        val updated = current.copy(
-            status = step.to,
-            courierId = if (step.to == OrderStatus.CANCELLED) null else current.courierId,
-            updatedAt = timestamp,
-        )
         val entry = StatusHistoryEntry(
             fromStatus = current.status,
             toStatus = step.to,
             actorType = step.actorType,
             actorId = actorId,
             reason = step.reason,
-            createdAt = timestamp,
+            createdAt = now(),
         )
 
-        if (!dao.applyTransition(updated, entry)) {
-            throw OrderStatusConflictException("Заказ изменён параллельно, повторите запрос")
-        }
+        val updated = dao.applyTransition(orderId, entry)
+            ?: throw OrderStatusConflictException("Заказ изменён параллельно, повторите запрос")
         releaseCourier(current, step.to)
-        events.publishEvent(OrderStatusChanged(updated, OrderEventType.ORDER_STATUS_CHANGED, entry))
+        events.publishEvent(OrderChanged(before = current, after = updated, entry = entry))
         return OrderDetails(updated, details.history + entry)
     }
 

@@ -5,11 +5,11 @@ import org.springframework.data.mongodb.core.FindAndModifyOptions
 import org.springframework.data.mongodb.core.MongoTemplate
 import org.springframework.data.mongodb.core.query.Criteria
 import org.springframework.data.mongodb.core.query.Query
-import org.springframework.data.mongodb.core.query.Update
 import org.springframework.stereotype.Repository
 import ru.itmo.delivery.restaurants.api.models.Restaurant
 import ru.itmo.delivery.restaurants.internal.adapters.outbound.dao.RestaurantsDAO
 import ru.itmo.delivery.shared.models.Paged
+import ru.itmo.delivery.shared.mongo.entityUpdate
 import java.util.UUID
 
 @Repository
@@ -18,16 +18,13 @@ class RestaurantsMongoDao(
 ) : RestaurantsDAO {
     private val catalogOrder = Sort.by(Sort.Direction.ASC, "name", "_id")
 
-    override fun save(restaurant: Restaurant) {
+    override fun save(restaurant: Restaurant): Restaurant =
         template.save(
             RestaurantDocument(
-                id = restaurant.restaurantId,
                 ownerId = restaurant.ownerId,
                 name = restaurant.name,
-                createdAt = restaurant.createdAt,
-            ),
-        )
-    }
+            ).apply { initialize(restaurant) },
+        ).toDomain()
 
     override fun get(id: UUID): Restaurant? =
         template.findById(id, RestaurantDocument::class.java)?.toDomain()
@@ -49,7 +46,7 @@ class RestaurantsMongoDao(
     override fun updateName(id: UUID, name: String): Restaurant? =
         template.findAndModify(
             Query(Criteria.where("_id").`is`(id)),
-            Update().set("name", name),
+            entityUpdate().set("name", name),
             FindAndModifyOptions.options().returnNew(true),
             RestaurantDocument::class.java,
         )?.toDomain()
@@ -60,10 +57,10 @@ class RestaurantsMongoDao(
             RestaurantDocument::class.java,
         ).map { it.id }
 
-    private fun RestaurantDocument.toDomain() = Restaurant(
-        restaurantId = id,
-        ownerId = ownerId,
-        name = name,
-        createdAt = createdAt,
+    private fun RestaurantDocument.toDomain() = restore(
+        Restaurant(
+            ownerId = ownerId,
+            name = name,
+        ),
     )
 }

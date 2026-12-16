@@ -1,10 +1,8 @@
 package ru.itmo.delivery.events.api.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import ru.itmo.delivery.shared.ids.Uuids
 import tools.jackson.databind.JsonNode
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 data class UserAction<out P : Any>(
@@ -12,8 +10,8 @@ data class UserAction<out P : Any>(
     val objectId: UUID,
     val eventType: EventType,
     val payload: P? = null,
-    val occurredAt: Instant = Instant.now().truncatedTo(ChronoUnit.MILLIS),
-    val eventId: UUID = Uuids.next(),
+    val occurredAt: Instant,
+    val eventId: UUID,
 ) {
     @get:JsonProperty(access = JsonProperty.Access.READ_ONLY)
     val objectType: EventObjectType get() = eventType.objectType
