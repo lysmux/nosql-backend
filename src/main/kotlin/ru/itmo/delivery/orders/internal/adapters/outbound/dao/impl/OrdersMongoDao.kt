@@ -65,7 +65,7 @@ class OrdersMongoDao(
             Criteria.where("status").`is`(OrderStatus.READY)
                 .and("courierId").isNull(),
         ).with(Sort.by(Sort.Direction.ASC, "createdAt", "_id"))
-        val picked = template.findOne(oldestUnassigned, OrderDocument::class.java) ?: return null
+        val oldest = template.findOne(oldestUnassigned, OrderDocument::class.java) ?: return null
 
         val busy = template.findDistinct(
             Query(
@@ -76,10 +76,18 @@ class OrdersMongoDao(
             OrderDocument::class.java,
             UUID::class.java,
         )
-        val courier = (couriers - busy.toSet()).randomOrNull() ?: return null
+        val freeCouriers = couriers.toSet() - busy.toSet()
+        val picked = if (freeCouriers.singleOrNull() == oldest.userId) {
+            oldestUnassigned.addCriteria(Criteria.where("userId").ne(oldest.userId))
+            template.findOne(oldestUnassigned, OrderDocument::class.java) ?: return null
+        } else {
+            oldest
+        }
+        val courier = (freeCouriers - picked.userId).randomOrNull() ?: return null
 
         val stillUnassigned = Query(
             Criteria.where("_id").`is`(picked.id)
+                .and("userId").ne(courier)
                 .and("status").`is`(OrderStatus.READY)
                 .and("courierId").isNull(),
         )
