@@ -5,6 +5,10 @@ import ru.itmo.delivery.shared.models.Paged
 import java.util.UUID
 
 interface Restaurants {
+    fun findAfter(after: UUID?, limit: Int): List<Restaurant>
+
+    fun getAll(ids: Collection<UUID>): Map<UUID, Restaurant>
+
     fun create(ownerId: UUID, name: String): Restaurant
 
     fun get(id: UUID): Restaurant

@@ -5,6 +5,8 @@ import ru.itmo.delivery.users.api.models.UserPage.UserCursor
 import java.util.UUID
 
 interface UsersDAO {
+    fun findAfter(after: UUID?, limit: Int): List<User>
+
     fun save(user: User, passwordHash: String): User
 
     fun get(id: UUID): User?

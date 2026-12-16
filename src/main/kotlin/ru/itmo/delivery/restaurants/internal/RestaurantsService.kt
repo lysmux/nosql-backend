@@ -24,6 +24,11 @@ class RestaurantsService(
     private val catalogCache: RestaurantCatalogCache,
     private val events: ApplicationEventPublisher,
 ) : Restaurants {
+    override fun findAfter(after: UUID?, limit: Int): List<Restaurant> = dao.findAfter(after, limit)
+
+    override fun getAll(ids: Collection<UUID>): Map<UUID, Restaurant> =
+        if (ids.isEmpty()) emptyMap() else dao.getAll(ids)
+
     @Transactional
     override fun create(ownerId: UUID, name: String): Restaurant {
         val restaurant = Restaurant(

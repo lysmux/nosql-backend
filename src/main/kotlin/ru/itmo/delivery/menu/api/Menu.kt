@@ -7,6 +7,10 @@ import ru.itmo.delivery.menu.api.models.OrderMenuItem
 import java.util.UUID
 
 interface Menu {
+    fun findAfter(after: UUID?, limit: Int): List<MenuItem>
+
+    fun getAll(ids: Collection<UUID>): Map<UUID, MenuItem>
+
     fun list(restaurantId: UUID, includeUnavailable: Boolean, requesterId: UUID?): List<MenuItem>
 
     fun create(ownerId: UUID, restaurantId: UUID, request: NewMenuItem): MenuItem

@@ -63,6 +63,8 @@ class UsersService(
         return credentials.userId
     }
 
+    override fun findAfter(after: UUID?, limit: Int): List<User> = dao.findAfter(after, limit)
+
     override fun get(id: UUID): User? = dao.get(id)
 
     override fun list(size: Int, cursor: UserCursor?, query: String?): UserPage {

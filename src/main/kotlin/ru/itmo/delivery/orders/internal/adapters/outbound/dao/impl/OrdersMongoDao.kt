@@ -21,6 +21,7 @@ import ru.itmo.delivery.orders.api.models.StatusHistoryEntry
 import ru.itmo.delivery.orders.internal.adapters.outbound.dao.CourierAssignment
 import ru.itmo.delivery.orders.internal.adapters.outbound.dao.OrdersDAO
 import ru.itmo.delivery.shared.models.Paged
+import ru.itmo.delivery.shared.mongo.afterId
 import ru.itmo.delivery.shared.mongo.entityUpdate
 import java.util.UUID
 import java.util.regex.Pattern
@@ -29,6 +30,9 @@ import java.util.regex.Pattern
 class OrdersMongoDao(
     private val template: MongoTemplate,
 ) : OrdersDAO {
+    override fun findAfter(after: UUID?, limit: Int): List<Order> =
+        template.find(afterId(after, limit), OrderDocument::class.java).map { it.toOrder() }
+
     override fun save(details: OrderDetails): Order = template.insert(details.toDocument()).toOrder()
 
     override fun findDetails(orderId: UUID): OrderDetails? =

@@ -10,6 +10,8 @@ import ru.itmo.delivery.shared.models.Paged
 import java.util.UUID
 
 interface Orders {
+    fun findAfter(after: UUID?, limit: Int): List<Order>
+
     fun create(userId: UUID, command: CreateOrderCommand): OrderDetails
 
     fun list(

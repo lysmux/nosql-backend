@@ -6,6 +6,10 @@ import ru.itmo.delivery.menu.api.models.OrderMenuItem
 import java.util.UUID
 
 interface MenuDAO {
+    fun findAfter(after: UUID?, limit: Int): List<MenuItem>
+
+    fun getAll(ids: Collection<UUID>): Map<UUID, MenuItem>
+
     fun save(item: MenuItem): MenuItem
 
     fun updateActive(restaurantId: UUID, menuItemId: UUID, patch: MenuItemPatch): MenuItem?

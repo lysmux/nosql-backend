@@ -42,6 +42,8 @@ class OrdersService(
     private val users: Users,
     private val events: ApplicationEventPublisher,
 ) : Orders {
+    override fun findAfter(after: UUID?, limit: Int): List<Order> = dao.findAfter(after, limit)
+
     @Transactional
     override fun create(userId: UUID, command: CreateOrderCommand): OrderDetails {
         val address = checkAddress(command.deliveryAddress)

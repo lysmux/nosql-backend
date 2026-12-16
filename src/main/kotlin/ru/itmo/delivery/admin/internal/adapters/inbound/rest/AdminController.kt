@@ -9,12 +9,12 @@ import ru.itmo.delivery.entrypoint.api.model.ScyllaConsistencySettingsDto
 import ru.itmo.delivery.entrypoint.api.model.UserDto
 import ru.itmo.delivery.entrypoint.api.model.UserPageDto
 import ru.itmo.delivery.events.api.EventJournal
+import ru.itmo.delivery.events.api.models.EventObjectType
 import ru.itmo.delivery.events.api.models.EventQuery
 import ru.itmo.delivery.events.api.models.EventType
-import ru.itmo.delivery.events.api.models.EventObjectType
-import ru.itmo.delivery.shared.exceptions.ValidationException
 import ru.itmo.delivery.settings.api.ScyllaConsistency
 import ru.itmo.delivery.settings.api.ScyllaConsistencySettings
+import ru.itmo.delivery.shared.exceptions.ValidationException
 import ru.itmo.delivery.users.api.Users
 import ru.itmo.delivery.users.api.exceptions.UserNotFoundException
 import ru.itmo.delivery.users.api.models.User
@@ -31,10 +31,12 @@ class AdminController(
 ) : AdminApi {
     override fun usersList(size: Int, cursor: String?, query: String?): ResponseEntity<UserPageDto> {
         val result = users.list(size, cursor?.let(userCursors::decode), query)
-        return ResponseEntity.ok(UserPageDto(
-            result.items.map { it.toDto() },
-            result.nextCursor?.let(userCursors::encode),
-        ))
+        return ResponseEntity.ok(
+            UserPageDto(
+                result.items.map { it.toDto() },
+                result.nextCursor?.let(userCursors::encode),
+            ),
+        )
     }
 
     override fun usersRead(userId: UUID): ResponseEntity<UserDto> {
@@ -61,7 +63,7 @@ class AdminController(
             from,
             until,
             size,
-            cursor
+            cursor,
         )
     }
 
@@ -77,7 +79,7 @@ class AdminController(
             from,
             until,
             size,
-            cursor
+            cursor,
         )
     }
 
@@ -93,7 +95,7 @@ class AdminController(
             from,
             until,
             size,
-            cursor
+            cursor,
         )
     }
 
@@ -132,9 +134,11 @@ class AdminController(
         cursor: String?,
     ): ResponseEntity<EventPageDto> {
         val page = journal.read(query, from, until, size, cursor?.let(eventCursors::decode))
-        return ResponseEntity.ok(EventPageDto(
-            page.items.map { it.toDto() },
-            page.nextCursor?.let(eventCursors::encode),
-        ))
+        return ResponseEntity.ok(
+            EventPageDto(
+                page.items.map { it.toDto() },
+                page.nextCursor?.let(eventCursors::encode),
+            ),
+        )
     }
 }

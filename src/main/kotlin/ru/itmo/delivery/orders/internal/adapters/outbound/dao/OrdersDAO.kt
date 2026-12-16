@@ -12,6 +12,8 @@ import java.util.UUID
 data class CourierAssignment(val before: Order, val after: Order)
 
 interface OrdersDAO {
+    fun findAfter(after: UUID?, limit: Int): List<Order>
+
     fun save(details: OrderDetails): Order
 
     fun findDetails(orderId: UUID): OrderDetails?

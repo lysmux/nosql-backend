@@ -6,6 +6,8 @@ import org.springframework.data.mongodb.core.MongoTemplate
 import org.springframework.data.mongodb.core.query.Criteria
 import org.springframework.data.mongodb.core.query.Query
 import org.springframework.stereotype.Repository
+import ru.itmo.delivery.shared.mongo.afterId
+import ru.itmo.delivery.shared.mongo.byIds
 import ru.itmo.delivery.shared.mongo.entityUpdate
 import ru.itmo.delivery.users.api.models.User
 import ru.itmo.delivery.users.api.models.UserPage.UserCursor
@@ -18,6 +20,9 @@ import java.util.regex.Pattern
 class UsersMongoDao(
     private val template: MongoTemplate,
 ) : UsersDAO {
+    override fun findAfter(after: UUID?, limit: Int): List<User> =
+        template.find(afterId(after, limit), UserDocument::class.java).map { it.toDomain() }
+
     override fun save(user: User, passwordHash: String): User =
         template.insert(
             UserDocument(
@@ -57,7 +62,7 @@ class UsersMongoDao(
             ?.let { UserCredentials(it.id, it.passwordHash) }
 
     override fun getAll(ids: Collection<UUID>): Map<UUID, User> =
-        template.find(Query(Criteria.where("_id").`in`(ids)), UserDocument::class.java)
+        template.find(byIds(ids), UserDocument::class.java)
             .associate { it.id to it.toDomain() }
 
     override fun exists(id: UUID): Boolean =

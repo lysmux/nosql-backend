@@ -10,6 +10,8 @@ import ru.itmo.delivery.menu.api.models.MenuItem
 import ru.itmo.delivery.menu.api.models.MenuItemPatch
 import ru.itmo.delivery.menu.api.models.OrderMenuItem
 import ru.itmo.delivery.menu.internal.adapters.outbound.dao.MenuDAO
+import ru.itmo.delivery.shared.mongo.afterId
+import ru.itmo.delivery.shared.mongo.byIds
 import ru.itmo.delivery.shared.mongo.entityUpdate
 import java.util.UUID
 
@@ -17,6 +19,12 @@ import java.util.UUID
 class MenuMongoDao(
     private val template: MongoTemplate,
 ) : MenuDAO {
+    override fun findAfter(after: UUID?, limit: Int): List<MenuItem> =
+        template.find(afterId(after, limit), MenuItemDocument::class.java).map { it.toMenuItem() }
+
+    override fun getAll(ids: Collection<UUID>): Map<UUID, MenuItem> =
+        template.find(byIds(ids), MenuItemDocument::class.java).associate { it.id to it.toMenuItem() }
+
     override fun save(item: MenuItem): MenuItem =
         template.save(
             MenuItemDocument(
@@ -58,7 +66,7 @@ class MenuMongoDao(
     }
 
     override fun findForOrder(menuItemIds: Collection<UUID>): List<OrderMenuItem> =
-        template.find(Query(Criteria.where("_id").`in`(menuItemIds)), MenuItemDocument::class.java).map {
+        getAll(menuItemIds).values.map {
             OrderMenuItem(
                 menuItemId = it.id,
                 restaurantId = it.restaurantId,

@@ -26,6 +26,11 @@ class MenuService(
     private val restaurants: Restaurants,
     private val events: ApplicationEventPublisher,
 ) : Menu {
+    override fun findAfter(after: UUID?, limit: Int): List<MenuItem> = dao.findAfter(after, limit)
+
+    override fun getAll(ids: Collection<UUID>): Map<UUID, MenuItem> =
+        if (ids.isEmpty()) emptyMap() else dao.getAll(ids)
+
     override fun list(restaurantId: UUID, includeUnavailable: Boolean, requesterId: UUID?): List<MenuItem> {
         if (includeUnavailable) {
             restaurants.requireOwned(requesterId ?: throw SessionExpiredException(), restaurantId)
