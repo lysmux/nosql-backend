@@ -21,6 +21,8 @@ import "./features/events/models.tsp";
 import "./features/events/resource.tsp";
 import "./features/settings/models.tsp";
 import "./features/settings/resource.tsp";
+import "./features/graph/models.tsp";
+import "./features/graph/resource.tsp";
 
 using TypeSpec.Http;
 using TypeSpec.OpenAPI;

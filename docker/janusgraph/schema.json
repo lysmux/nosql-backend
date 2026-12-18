@@ -1,0 +1,37 @@
+{
+  "vertexLabels": [
+    { "label": "User" },
+    { "label": "Restaurant" },
+    { "label": "MenuItem" },
+    { "label": "Order" }
+  ],
+  "propertyKeys": [
+    { "key": "externalId", "className": "java.lang.String", "consistency": "LOCK" },
+    { "key": "sourceVersion", "className": "java.lang.Long", "consistency": "LOCK" },
+    { "key": "name", "className": "java.lang.String" },
+    { "key": "status", "className": "java.lang.String" },
+    { "key": "unitPrice", "className": "java.lang.String" },
+    { "key": "since", "className": "java.lang.Long" },
+    { "key": "createdAt", "className": "java.lang.Long" },
+    { "key": "quantity", "className": "java.lang.Integer" },
+    { "key": "courierModeEnabled", "className": "java.lang.Boolean" },
+    { "key": "available", "className": "java.lang.Boolean" },
+    { "key": "archived", "className": "java.lang.Boolean" }
+  ],
+  "edgeLabels": [
+    { "label": "AWAITS", "multiplicity": "ONE2MANY", "consistency": "LOCK" },
+    { "label": "OPERATED_BY", "multiplicity": "MANY2ONE", "consistency": "LOCK" },
+    { "label": "NEEDS_PREPARATION", "multiplicity": "MANY2ONE", "consistency": "LOCK" },
+    { "label": "NEEDS_COURIER", "multiplicity": "MANY2ONE", "consistency": "LOCK" },
+    { "label": "CONTAINS", "multiplicity": "SIMPLE", "consistency": "LOCK" }
+  ],
+  "compositeIndexes": [
+    {
+      "name": "byExternalId",
+      "typeClass": "org.apache.tinkerpop.gremlin.structure.Vertex",
+      "keys": [{ "propertyKey": "externalId" }],
+      "unique": true,
+      "consistency": "LOCK"
+    }
+  ]
+}
